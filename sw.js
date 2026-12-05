@@ -1,5 +1,5 @@
 // Service worker: app shell offline, ARASAAC pictures cached once loaded.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL = `gg-shell-${VERSION}`;
 const IMAGES = 'gg-images';
 const FILES = [
@@ -11,7 +11,10 @@ const FILES = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // cache: 'reload' bypasses the HTTP cache so a new VERSION never stores old files.
+  e.waitUntil(caches.open(SHELL)
+    .then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {

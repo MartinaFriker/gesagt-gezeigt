@@ -18,7 +18,11 @@ export function createSettingsStore(storage = globalThis.localStorage, key = 'gg
     get: read,
     save(partial) {
       const next = { ...read(), ...partial };
-      storage.setItem(key, JSON.stringify(next));
+      try {
+        storage.setItem(key, JSON.stringify(next));
+      } catch {
+        return next; // storage full: keep the choice for this visit
+      }
       return read();
     },
   };

@@ -9,15 +9,16 @@ export async function sentenceToItems(text, { learned, arasaac, level = 1 }) {
   const items = [];
   let offline = false;
 
-  // Returns hits, or null once ARASAAC is unreachable (no further calls after that).
+  // Returns hits, or null when unknown while ARASAAC is unreachable.
+  // After the first network failure only the local cache is asked.
   async function search(term) {
-    if (offline) return null;
+    if (offline) return arasaac.search(term, { cacheOnly: true });
     try {
       return await arasaac.search(term);
     } catch (err) {
       if (err instanceof ArasaacOffline) {
         offline = true;
-        return null;
+        return arasaac.search(term, { cacheOnly: true });
       }
       throw err;
     }
@@ -53,8 +54,7 @@ export async function sentenceToItems(text, { learned, arasaac, level = 1 }) {
     let found = null;
     for (const candidate of lemmaCandidates(token)) {
       const hits = await search(candidate);
-      if (hits === null) break;
-      if (hits.length) { found = hits; break; }
+      if (hits?.length) { found = hits; break; }
     }
     items.push(found
       ? fromHits(token, found)

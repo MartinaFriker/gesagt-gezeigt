@@ -91,3 +91,19 @@ test('cache keeps at most 500 terms', async () => {
 test('pictoUrl', () => {
   assert.equal(pictoUrl(2349), 'https://static.arasaac.org/pictograms/2349/2349_500.png');
 });
+
+test('stored hit lists are capped at 24', async () => {
+  const many = Array.from({ length: 100 }, (_, i) => hit(i, 'haus' + i));
+  const s = mem();
+  const a = createArasaac({ fetch: fakeFetch({ [API + 'search/haus']: many }), storage: s });
+  assert.equal((await a.loose('haus')).length, 24);
+  assert.equal(JSON.parse(s.getItem('gg.cache.~haus')).length, 24);
+});
+
+test('cacheOnly: cached term without network, unknown term → null', async () => {
+  const s = mem();
+  await createArasaac({ fetch: fakeFetch({ [API + 'bestsearch/heft']: [hit(2359, 'Heft')] }), storage: s }).search('heft');
+  const off = createArasaac({ fetch: fakeFetch({ fail: true }), storage: s });
+  assert.deepEqual(await off.search('heft', { cacheOnly: true }), [{ id: 2359, label: 'Heft' }]);
+  assert.equal(await off.search('stuhl', { cacheOnly: true }), null);
+});

@@ -35,6 +35,7 @@ const removeBtn = q('.sheet-remove');
 const fileInput = q('.sheet-file');
 
 let current = null; // {word, onPick, onRemove}
+let searchId = 0; // newer searches win over slower older ones
 
 function tile(picto) {
   const b = document.createElement('button');
@@ -83,12 +84,15 @@ async function exactThenLoose(term) {
 async function runSearch(term) {
   const t = term.trim().toLowerCase();
   if (!t) return;
+  const id = ++searchId;
   status.textContent = 'Suche …';
   try {
     const results = await exactThenLoose(t);
+    if (id !== searchId) return;
     status.textContent = results.length ? '' : 'Nichts gefunden. Anderes Wort versuchen oder eigenes Foto nehmen.';
     showResults(results);
   } catch (err) {
+    if (id !== searchId) return;
     status.textContent = err instanceof ArasaacOffline ? 'Keine Verbindung zu ARASAAC' : 'Suche hat nicht geklappt.';
     showResults([]);
   }
@@ -125,6 +129,7 @@ fileInput.addEventListener('change', async () => {
 dialog.addEventListener('close', () => { if (!dialog.open) current = null; });
 
 export function openPicker({ word, alternatives = [], onPick, onRemove = null }) {
+  searchId += 1; // drop results of a search from an earlier sheet
   current = { word, onPick, onRemove };
   title.textContent = word ? `«${word}»` : 'Bild hinzufügen';
   searchInput.value = word && !word.includes(' ') ? word : '';
@@ -136,6 +141,11 @@ export function openPicker({ word, alternatives = [], onPick, onRemove = null })
   if (!word) searchInput.focus();
 }
 
+// The row was replaced (new sentence) while the sheet was open: do not touch it.
+function rowChanged() {
+  setHint('Die Bildreihe hat sich inzwischen geändert – bitte nochmals antippen.', true);
+}
+
 // Teacher taps a card: replace or remove it, and remember the choice for this word.
 hooks.cardTap = (index) => {
   const item = getState().items[index];
@@ -144,16 +154,20 @@ hooks.cardTap = (index) => {
     word: item.word,
     alternatives: item.alternatives,
     onPick: (picto) => {
-      learned.set(item.word, picto);
+      if (getState().items[index] !== item) return rowChanged();
+      const saved = learned.set(item.word, picto);
       const items = [...getState().items];
       items[index] = { ...item, picto, source: 'learned' };
       setItems(items);
-      setHint('Gemerkt: «' + item.word + '» → ' + displayLabel(picto.label));
+      if (saved) setHint('Gemerkt: «' + item.word + '» → ' + displayLabel(picto.label));
+      else setHint('Bild geändert, aber Speichern hat nicht geklappt (Speicher voll?).', true);
     },
     onRemove: () => {
-      learned.set(item.word, { drop: true });
+      if (getState().items[index] !== item) return rowChanged();
+      const saved = learned.set(item.word, { drop: true });
       setItems(getState().items.filter((_, i) => i !== index));
-      setHint('Gemerkt: «' + item.word + '» wird weggelassen');
+      if (saved) setHint('Gemerkt: «' + item.word + '» wird weggelassen');
+      else setHint('Bild entfernt, aber Speichern hat nicht geklappt (Speicher voll?).', true);
     },
   });
 };

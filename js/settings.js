@@ -31,6 +31,7 @@ d.innerHTML = `
     <fieldset class="info"><legend>Info</legend>
       <p>Piktogramme: Sergio Palao. Herkunft: ARASAAC (<a href="https://arasaac.org" target="_blank" rel="noopener">https://arasaac.org</a>). Lizenz: CC BY-NC-SA. Eigentum: Gobierno de Aragón (Spanien).</p>
       <p>Die Spracherkennung übernimmt der Browser (Apple oder Google). Die App selbst speichert keine Aufnahmen. Gelernte Wörter, eigene Fotos und Schnellsätze bleiben nur auf diesem Gerät.</p>
+      <p>Tipp: Die App über «Teilen → Zum Home-Bildschirm» installieren. Im normalen Safari-Tab kann Safari gespeicherte Wörter, Fotos und Schnellsätze löschen, wenn die Seite länger als 7 Tage nicht geöffnet wurde.</p>
     </fieldset>
   </div>`;
 document.body.append(d);
@@ -71,7 +72,8 @@ d.addEventListener('change', (e) => {
   const t = e.target;
   if (t.name === 'level') {
     saveSettings({ level: Number(t.value) });
-    if (getState().text) run(getState().text);
+    // A loaded quick sentence stays exactly as saved.
+    if (getState().text && !getState().fromQuick) run(getState().text);
   } else if (t.name === 'lang') {
     saveSettings({ lang: t.value });
   } else if (t.name === 'showWords') {

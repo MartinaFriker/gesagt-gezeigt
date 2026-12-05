@@ -39,3 +39,11 @@ test('corrupt storage starts empty', () => {
   s.setItem('gg.learned', '{oops');
   assert.deepEqual(createLearned(s).list(), []);
 });
+
+test('set survives a full storage and reports failure', () => {
+  const s = mem();
+  const l = createLearned(s);
+  s.setItem = () => { throw new Error('QuotaExceededError'); };
+  assert.equal(l.set('heft', { id: 1, label: 'Heft' }), false);
+  assert.equal(l.match(['heft'], 0).entry.id, 1);
+});

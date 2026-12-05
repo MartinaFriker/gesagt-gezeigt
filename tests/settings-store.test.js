@@ -18,3 +18,10 @@ test('invalid stored values fall back to defaults', () => {
   s.setItem('gg.settings', JSON.stringify({ lang: 'fr', level: 9, showWords: 'x' }));
   assert.deepEqual(createSettingsStore(s).get(), { lang: 'de-CH', showWords: true, level: 1 });
 });
+
+test('save survives a full storage', () => {
+  const s = mem();
+  const store = createSettingsStore(s);
+  s.setItem = () => { throw new Error('QuotaExceededError'); };
+  assert.doesNotThrow(() => store.save({ level: 2 }));
+});

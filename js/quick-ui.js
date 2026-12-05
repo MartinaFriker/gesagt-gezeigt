@@ -78,7 +78,7 @@ function entryRow(entry) {
   open.append(name, thumbs);
   open.addEventListener('click', () => {
     listDialog.close();
-    setSentence(entry.name, structuredClone(entry.items));
+    setSentence(entry.name, structuredClone(entry.items), { fromQuick: true });
   });
 
   const del = document.createElement('button');

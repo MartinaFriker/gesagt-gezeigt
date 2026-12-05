@@ -9,7 +9,8 @@ import { fitGrid } from './layout.js';
 export const learned = createLearned();
 export const arasaac = createArasaac();
 
-const state = { text: '', items: [], offline: false };
+// fromQuick: the row was loaded from a quick sentence and must stay exactly as saved.
+const state = { text: '', items: [], offline: false, fromQuick: false };
 export const getState = () => state;
 
 const $ = (id) => document.getElementById(id);
@@ -119,8 +120,13 @@ export function setItems(items) {
   rerender();
 }
 
-export function setSentence(text, items) {
+let runId = 0;
+
+export function setSentence(text, items, { fromQuick = false } = {}) {
+  runId += 1; // a lookup still running must not overwrite this row
+  els.mic.classList.remove('busy');
   state.text = text;
+  state.fromQuick = fromQuick;
   state.items = items;
   state.offline = false;
   setHint('');
@@ -132,20 +138,26 @@ function showText(text, interim = false) {
   els.textContent.classList.toggle('placeholder', !text && !interim);
 }
 
-let runId = 0;
 export async function run(text) {
   const clean = text.trim();
   if (!clean) { showText(state.text); return; }
   const id = ++runId;
-  state.text = clean;
   showText(clean);
   setHint('Suche Bilder …');
   els.mic.classList.add('busy');
   try {
     const { items, offline } = await sentenceToItems(clean, { learned, arasaac, level: getSettings().level });
     if (id !== runId) return;
+    if (!items.length) {
+      // Only filler words («äh», «halt»): keep the checked row.
+      showText(state.text);
+      setHint(offline ? 'Keine Verbindung zu ARASAAC' : 'Keine Bilder für diesen Satz – die bisherigen bleiben.', true);
+      return;
+    }
+    state.text = clean;
     state.items = items;
     state.offline = offline;
+    state.fromQuick = false;
     setHint(offline ? 'Keine Verbindung zu ARASAAC' : '', offline);
     rerender();
   } catch (err) {

@@ -12,7 +12,15 @@ export function createLearned(storage = globalThis.localStorage, key = 'gg.learn
   } catch {
     data = {};
   }
-  const save = () => storage.setItem(key, JSON.stringify(data));
+  // Returns false when the storage is full or unavailable; the change stays in memory.
+  const save = () => {
+    try {
+      storage.setItem(key, JSON.stringify(data));
+      return true;
+    } catch {
+      return false;
+    }
+  };
 
   return {
     match(tokens, start) {
@@ -24,13 +32,13 @@ export function createLearned(storage = globalThis.localStorage, key = 'gg.learn
     },
     set(phrase, entry) {
       const p = normalize(phrase);
-      if (!p) return;
+      if (!p) return false;
       data[p] = entry;
-      save();
+      return save();
     },
     remove(phrase) {
       delete data[normalize(phrase)];
-      save();
+      return save();
     },
     list() {
       return Object.keys(data).sort((a, b) => a.localeCompare(b, 'de')).map((phrase) => ({ phrase, entry: data[phrase] }));

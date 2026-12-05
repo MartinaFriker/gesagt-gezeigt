@@ -1,6 +1,7 @@
 // ARASAAC pictogram search (German) with a small local cache.
 const API = 'https://api.arasaac.org/v1/pictograms/de/';
 const MAX_CACHED = 500;
+const MAX_HITS = 24;
 const PREFIX = 'gg.cache.';
 const INDEX_KEY = 'gg.cacheindex';
 
@@ -69,10 +70,12 @@ export function createArasaac({ fetch = globalThis.fetch, storage = globalThis.l
   const exactKeyword = (hit, term) => hit.keywords.find((k) => k.toLowerCase() === term);
   const toPicto = (hit, term) => ({ id: hit.id, label: exactKeyword(hit, term) ?? hit.keywords[0] ?? term });
 
-  async function cached(key, compute) {
+  // cacheOnly: answer from the cache only (null if unknown), never touch the network.
+  async function cached(key, compute, cacheOnly) {
     const hit = recall(key);
     if (hit) return hit;
-    const result = await compute();
+    if (cacheOnly) return null;
+    const result = (await compute()).slice(0, MAX_HITS);
     remember(key, result);
     return result;
   }
@@ -82,7 +85,7 @@ export function createArasaac({ fetch = globalThis.fetch, storage = globalThis.l
   return {
     // Pictograms for exactly this word: bestsearch (exact keyword hits first),
     // else the broad search reduced to hits that have this exact keyword.
-    async search(term) {
+    async search(term, { cacheOnly = false } = {}) {
       const t = clean(term);
       if (!t) return [];
       return cached(t, async () => {
@@ -93,13 +96,13 @@ export function createArasaac({ fetch = globalThis.fetch, storage = globalThis.l
           return [...exact, ...rest].map((h) => toPicto(h, t));
         }
         return (await query('search', t)).filter((h) => exactKeyword(h, t)).map((h) => toPicto(h, t));
-      });
+      }, cacheOnly);
     },
     // Broad search for the picker: partial matches allowed.
     async loose(term) {
       const t = clean(term);
       if (!t) return [];
-      return cached('~' + t, async () => (await query('search', t)).map((h) => toPicto(h, t)));
+      return cached('~' + t, async () => (await query('search', t)).map((h) => toPicto(h, t)), false);
     },
   };
 }

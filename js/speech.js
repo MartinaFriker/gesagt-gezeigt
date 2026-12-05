@@ -4,8 +4,17 @@ const SR = () => globalThis.SpeechRecognition || globalThis.webkitSpeechRecognit
 export const isSpeechSupported = () => Boolean(SR());
 
 export function listen({ lang, onInterim, onFinal, onEnd, onError }) {
-  const Recognition = SR();
-  const r = new Recognition();
+  // Report a failed start only after the caller has the returned session.
+  const failLater = () => {
+    queueMicrotask(() => { onError?.('start-failed'); onEnd?.(); });
+    return { stop() {} };
+  };
+  let r;
+  try {
+    r = new (SR())();
+  } catch {
+    return failLater();
+  }
   r.lang = lang;
   r.continuous = false;
   r.interimResults = true;
@@ -35,10 +44,8 @@ export function listen({ lang, onInterim, onFinal, onEnd, onError }) {
 
   try {
     r.start();
-  } catch (err) {
-    failed = true;
-    onError?.('start-failed');
-    onEnd?.();
+  } catch {
+    return failLater();
   }
   return { stop: () => { try { r.stop(); } catch { /* already stopped */ } } };
 }

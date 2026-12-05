@@ -10,7 +10,8 @@ function fakeArasaac(map, { offline = false } = {}) {
   const searched = [];
   return {
     searched,
-    async search(term) {
+    async search(term, { cacheOnly = false } = {}) {
+      if (cacheOnly) return null;
       searched.push(term);
       if (offline) throw new ArasaacOffline();
       return map[term] ?? [];
@@ -86,7 +87,7 @@ test('unknown content word → none', async () => {
   assert.deepEqual(items, [{ word: 'xyzqq', picto: null, alternatives: [], source: 'none' }]);
 });
 
-test('offline: all none, flag set, no throw, stops calling', async () => {
+test('offline: all none, flag set, no throw, only one network call', async () => {
   const arasaac = fakeArasaac(base, { offline: true });
   const { items, offline } = await run(SENT, { arasaac });
   assert.equal(offline, true);
@@ -97,4 +98,17 @@ test('offline: all none, flag set, no throw, stops calling', async () => {
 
 test('empty text', async () => {
   assert.deepEqual(await run(''), { items: [], offline: false });
+});
+
+test('offline: cached words still get their pictures', async () => {
+  const cached = { heft: [P(2, 'Heft')] };
+  const arasaac = {
+    async search(term, { cacheOnly = false } = {}) {
+      if (cacheOnly) return cached[term] ?? null;
+      throw new ArasaacOffline();
+    },
+  };
+  const { items, offline } = await run('Nimm dein Heft', { arasaac });
+  assert.equal(offline, true);
+  assert.deepEqual(items.map((i) => i.picto?.label ?? null), [null, 'Heft']);
 });
