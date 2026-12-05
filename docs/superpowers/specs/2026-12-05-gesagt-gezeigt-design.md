@@ -32,11 +32,32 @@ die Bilder an und tippt nichts.
   quer.
 - Schweizerdeutsch soll so gut gehen, wie es die eingebaute Erkennung zulässt;
   die gelernten Korrekturen gleichen den Rest aus.
+- **Wortstufen** (Martina, 2026-12-05): Die Lehrperson stellt ein, wie viele
+  Wörter als Bild erscheinen – von «nur wichtige Wörter» bis «Wort für Wort».
+- **Eigene Fotos** (Martina, 2026-12-05): Für ein Wort kann ein eigenes Foto
+  gewählt oder aufgenommen werden (z. B. Namen von Kindern, Schulzimmer).
+- **Schnellsätze** (Martina, 2026-12-05): Eine geprüfte Bildreihe lässt sich
+  merken und später mit einem Tipp wieder aufrufen, ohne neu zu sprechen.
+
+## Vorbilder
+
+Martina nannte am 2026-12-05 zwei Apps als Vorbild (ohne METACOM):
+- **Speech To Symbol** (ARASAAC): Mikrofon → Symbole, Symbol austauschen,
+  eigene Bilder, Teilen als PDF/Messenger.
+- **Voice2Symbol** (METACOM/PCS): Wort für Wort mit sichtbarer Grammatik,
+  Farbrahmen nach Wortart, Einzelsymbol gross per Doppeltipp, Favoriten,
+  eigene Fotos, Profile, PIN, Dialogkarten, Übungsmodus.
+
+Übernommen werden die Wortstufen (statt nur «Wort für Wort»), eigene Fotos und
+Schnellsätze. Bewusst nicht übernommen (Version 1): Farbrahmen nach Wortart,
+Einzelbild gross, Teilen, Profile, PIN (nur die Lehrperson bedient die App),
+Dialogkarten, Übungsmodus.
 
 ## Nicht-Ziele (für Version 1)
 
 - Keine Sprachausgabe, keine Eingabe durch das Kind.
-- Kein Verlauf früherer Sätze, keine Sammlungen oder Tagespläne.
+- Kein automatischer Verlauf früherer Sätze (nur bewusst gemerkte
+  Schnellsätze), keine Tagespläne.
 - Keine Konten, keine Synchronisation zwischen Geräten.
 - Keine KI- oder Server-Komponente (Weg 2 und 3 sind bewusst zurückgestellt).
 - Kein App-Store-Paket (zuerst als Web-App; eine native Hülle wie beim
@@ -126,6 +147,18 @@ Wortaufbereitung später erlauben (eine Funktion «Satz → Begriffe»).
 - Die Bilder werden so gross wie möglich dargestellt; bei vielen Begriffen
   brechen sie in mehrere Zeilen um.
 
+- **«Merken»** (Stern in der unteren Leiste, aktiv sobald eine Bildreihe da
+  ist) → speichert die aktuelle Bildreihe als Schnellsatz, benannt mit dem
+  erkannten Text (änderbar).
+- **«Schnellsätze»** (Listen-Knopf in der unteren Leiste) → Liste der
+  gemerkten Sätze, jeweils mit Mini-Bildern; antippen lädt die Bildreihe,
+  Wischen oder Papierkorb löscht. Gespeichert wird die fertige Bildreihe
+  (nicht nur der Text), damit sie genau so wiederkommt.
+- **Eigenes Foto:** Im Auswahlfenster gibt es «Eigenes Foto» (Kamera oder
+  Fotomediathek). Das Foto wird quadratisch zugeschnitten (Mitte), verkleinert
+  und nur auf dem Gerät gespeichert; es wird wie eine Korrektur für das Wort
+  gelernt.
+
 ### Zeigen-Ansicht (für das Kind)
 
 - Ganzer Bildschirm, nur die Bilder (mit Wort darunter), so gross wie möglich,
@@ -138,6 +171,17 @@ Wortaufbereitung später erlauben (eine Funktion «Satz → Begriffe»).
 - Erkennungssprache: «Deutsch (Schweiz)» (Standard) oder «Deutsch
   (Deutschland)».
 - Wörter unter den Bildern anzeigen: ein/aus (Standard: ein).
+- **Wortstufe** (Standard: Stufe 1):
+  - *Stufe 1 – Wichtige Wörter:* Tun-Wörter, Namenwörter, Eigenschaften,
+    Zeit- und Ortswörter (auf, unter, neben …), «nicht/kein», Fragewörter.
+  - *Stufe 2 – Mehr Wörter:* zusätzlich Personen (ich, du, wir, er, sie …),
+    die übrigen Verhältniswörter (in, mit, zu …) und «und/oder/aber».
+  - *Stufe 3 – Wort für Wort:* zusätzlich Begleiter (der, die, das, ein,
+    mein …) und Hilfsverben (ist, hat, wird …). Nur reine Füllwörter
+    («halt», «mal», «gell», «äh») fallen auch hier weg.
+  - Findet ARASAAC zu einem Wort der Stufe 2 oder 3 kein Bild, erscheint das
+    Wort als reine Textkarte (ohne «?»), weil es kein Fehler ist.
+  Stufen-Einteilung der Wörter ist eine eigene Entscheidung (Claude).
 - Gelernte Wörter ansehen und einzeln löschen.
 - Info: ARASAAC-Lizenz, Hinweis zur Spracherkennung.
 
@@ -146,9 +190,10 @@ Wortaufbereitung später erlauben (eine Funktion «Satz → Begriffe»).
 1. Text normalisieren (Kleinschreibung für den Vergleich, Satzzeichen weg).
 2. **Korrekturliste zuerst:** Gelernte Einträge können auch mehrere Wörter
    umfassen («go poschte» → *einkaufen*); längster Treffer gewinnt.
-3. **Füllwörter weglassen:** Artikel, Konjunktionen, Hilfsverben, Partikeln
-   (der, die, das, ein, und, halt, mal, bitte …), auch gängige Mundart-Formen
-   (de, d, es, gsi …). **Behalten:** Verneinung («nicht», «kein») und
+3. **Wörter je nach Wortstufe weglassen** (siehe Einstellungen). Jedes
+   bekannte kleine Wort gehört zu einer Wortgruppe (Füllwort, Begleiter,
+   Hilfsverb, Person, Verhältniswort, Bindewort), auch gängige Mundart-Formen
+   (de, d, es, gsi, isch …). **Behalten:** Verneinung («nicht», «kein») und
    Fragewörter, weil sie den Sinn verändern. Persönliche Fürwörter (ich, du,
    wir …) fallen in Version 1 weg; bei Bedarf fügt die Lehrperson sie mit «+»
    hinzu (eigene Entscheidung).
@@ -166,7 +211,8 @@ Wortaufbereitung später erlauben (eine Funktion «Satz → Begriffe»).
 
 - Genaue Füllwort- und Grundform-Listen (mit Tests auf typische
   Lehrpersonen-Sätze, Hochdeutsch und Mundart).
-- Speicherort (localStorage oder IndexedDB) und Caching-Strategie.
+- Speicherort (localStorage; eigene Fotos und Schnellsätze in IndexedDB) und
+  Caching-Strategie.
 - Farben, Schrift, Icon, App-Name-Darstellung (ruhig, kindgerecht, gute
   Kontraste).
 - Wie viele Treffer das Auswahlfenster zeigt.
