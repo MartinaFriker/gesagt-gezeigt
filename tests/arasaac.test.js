@@ -26,9 +26,26 @@ test('bestsearch hit, search not called', async () => {
   assert.equal(f.calls.length, 1);
 });
 
-test('bestsearch 404 → search', async () => {
-  const f = fakeFetch({ [API + 'search/heft']: [hit(2359, 'Heft')] });
-  assert.deepEqual(await createArasaac({ fetch: f, storage: mem() }).search('heft'), [{ id: 2359, label: 'Heft' }]);
+test('bestsearch 404 → search, exact keyword hits only', async () => {
+  const f = fakeFetch({ [API + 'search/hol']: [hit(1, 'Alkohol'), hit(2, 'hol')] });
+  assert.deepEqual(await createArasaac({ fetch: f, storage: mem() }).search('hol'), [{ id: 2, label: 'hol' }]);
+});
+
+test('search with only partial matches → []', async () => {
+  const f = fakeFetch({ [API + 'search/use']: [hit(1, 'Bluse')] });
+  assert.deepEqual(await createArasaac({ fetch: f, storage: mem() }).search('use'), []);
+});
+
+test('label is the keyword that matched, exact hits first', async () => {
+  const notizbuch = { _id: 2359, keywords: [{ keyword: 'Notizbuch' }, { keyword: 'Heft' }] };
+  const f = fakeFetch({ [API + 'bestsearch/heft']: [hit(9, 'Schulheft'), notizbuch] });
+  assert.deepEqual(await createArasaac({ fetch: f, storage: mem() }).search('heft'),
+    [{ id: 2359, label: 'Heft' }, { id: 9, label: 'Schulheft' }]);
+});
+
+test('loose search keeps partial matches for the picker', async () => {
+  const f = fakeFetch({ [API + 'search/stift']: [hit(1, 'Bleistift und Papier'), hit(2, 'Zettel und Stift')] });
+  assert.deepEqual((await createArasaac({ fetch: f, storage: mem() }).loose('stift')).map((p) => p.id), [1, 2]);
 });
 
 test('both 404 → []', async () => {

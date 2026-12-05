@@ -70,6 +70,9 @@ export const IRREGULAR = {
   ufruume: 'aufräumen', ufrume: 'aufräumen', ruum: 'räumen', rume: 'räumen', bütze: 'putzen', putze: 'putzen',
   lose: 'hören', losed: 'hören', zuelose: 'zuhören', zuelosed: 'zuhören', säge: 'sagen', säg: 'sagen',
   stah: 'stehen', stönd: 'stehen', lieg: 'liegen', ligg: 'liegen', ligge: 'liegen',
+  // Words ARASAAC files under another keyword
+  nicht: 'nein', nöd: 'nein', nid: 'nein', do: 'hier', da: 'hier', dete: 'dort', det: 'dort', dört: 'dort',
+  use: 'draussen', usse: 'draussen', dusse: 'draussen', stift: 'Bleistift',
   // Mundart nouns
   znüni: 'Pause', zmittag: 'Mittagessen', zvieri: 'Zwischenmahlzeit', zmorge: 'Frühstück', znacht: 'Abendessen',
   bänkli: 'Bank', stüehl: 'Stuhl', stuel: 'Stuhl', schuel: 'Schule', huus: 'Haus', husi: 'Hausaufgaben',

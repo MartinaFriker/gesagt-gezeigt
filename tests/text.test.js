@@ -65,3 +65,11 @@ test('lemmaCandidates: no duplicates, original first', () => {
   assert.equal(c[0], 'heft');
   assert.equal(new Set(c).size, c.length);
 });
+
+test('lemmaCandidates: words ARASAAC files under another keyword', () => {
+  assert.ok(lemmaCandidates('nicht').includes('nein'));
+  assert.ok(lemmaCandidates('nöd').includes('nein'));
+  assert.ok(lemmaCandidates('do').includes('hier'));
+  assert.ok(lemmaCandidates('use').includes('draussen'));
+  assert.ok(lemmaCandidates('stift').includes('Bleistift'));
+});

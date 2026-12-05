@@ -51,6 +51,7 @@ export function createArasaac({ fetch = globalThis.fetch, storage = globalThis.l
     return undefined;
   }
 
+  // Raw hits: [{id, keywords: string[]}].
   async function query(kind, term) {
     let res;
     try {
@@ -62,19 +63,43 @@ export function createArasaac({ fetch = globalThis.fetch, storage = globalThis.l
     if (!res.ok) throw new ArasaacOffline(`ARASAAC Fehler ${res.status}`);
     const body = await res.json();
     if (!Array.isArray(body)) return [];
-    return body.map((p) => ({ id: p._id, label: p.keywords?.[0]?.keyword ?? term }));
+    return body.map((p) => ({ id: p._id, keywords: (p.keywords ?? []).map((k) => k.keyword).filter(Boolean) }));
   }
 
+  const exactKeyword = (hit, term) => hit.keywords.find((k) => k.toLowerCase() === term);
+  const toPicto = (hit, term) => ({ id: hit.id, label: exactKeyword(hit, term) ?? hit.keywords[0] ?? term });
+
+  async function cached(key, compute) {
+    const hit = recall(key);
+    if (hit) return hit;
+    const result = await compute();
+    remember(key, result);
+    return result;
+  }
+
+  const clean = (term) => String(term).trim().toLowerCase();
+
   return {
+    // Pictograms for exactly this word: bestsearch (exact keyword hits first),
+    // else the broad search reduced to hits that have this exact keyword.
     async search(term) {
-      const t = String(term).trim().toLowerCase();
+      const t = clean(term);
       if (!t) return [];
-      const cached = recall(t);
-      if (cached) return cached;
-      let result = await query('bestsearch', t);
-      if (!result.length) result = await query('search', t);
-      remember(t, result);
-      return result;
+      return cached(t, async () => {
+        const best = await query('bestsearch', t);
+        if (best.length) {
+          const exact = best.filter((h) => exactKeyword(h, t));
+          const rest = best.filter((h) => !exactKeyword(h, t));
+          return [...exact, ...rest].map((h) => toPicto(h, t));
+        }
+        return (await query('search', t)).filter((h) => exactKeyword(h, t)).map((h) => toPicto(h, t));
+      });
+    },
+    // Broad search for the picker: partial matches allowed.
+    async loose(term) {
+      const t = clean(term);
+      if (!t) return [];
+      return cached('~' + t, async () => (await query('search', t)).map((h) => toPicto(h, t)));
     },
   };
 }
