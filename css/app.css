@@ -138,3 +138,17 @@ svg { width: 100%; height: 100%; fill: currentColor; }
 .photo-tile { justify-content: center; border-style: dashed; color: var(--accent); }
 .photo-tile .cam { font-size: 2.6rem; line-height: 1; }
 .sheet-foot { display: flex; justify-content: flex-end; }
+
+/* Quick sentences */
+.quick-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.quick-entry { display: flex; align-items: center; gap: 6px; }
+.quick-open {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+  padding: 10px 12px; border: 2px solid var(--line); border-radius: 14px; background: var(--card); cursor: pointer; text-align: left;
+}
+.quick-name { font-weight: 600; font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.quick-thumbs { display: flex; gap: 6px; }
+.quick-thumbs img { width: 52px; height: 52px; object-fit: contain; }
+.quick-thumbs img.photo { object-fit: cover; border-radius: 6px; }
+.quick-word { width: 52px; height: 52px; display: grid; place-items: center; font-size: .8rem; color: var(--muted); }
+.quick-del { flex: none; }
