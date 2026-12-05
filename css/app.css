@@ -152,3 +152,20 @@ svg { width: 100%; height: 100%; fill: currentColor; }
 .quick-thumbs img.photo { object-fit: cover; border-radius: 6px; }
 .quick-word { width: 52px; height: 52px; display: grid; place-items: center; font-size: .8rem; color: var(--muted); }
 .quick-del { flex: none; }
+
+/* Child view */
+.show {
+  position: fixed; inset: 0; background: var(--bg); z-index: 10;
+  padding: max(56px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+           max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  display: flex;
+}
+.show-row { flex: 1; min-height: 0; overflow: hidden; display: grid; justify-content: center; align-content: center; gap: var(--gap); }
+.show .card { cursor: default; border-width: 3px; }
+.show .card .word { height: var(--label); font-size: calc(var(--label) * .62); }
+.show .card.text .pic { font-size: calc(var(--size, 200px) * .2); overflow-wrap: anywhere; }
+.show-back {
+  position: absolute; top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left));
+  width: 44px; height: 44px; padding: 10px; border: 0; border-radius: 50%;
+  background: transparent; color: #B8B2A2; cursor: pointer;
+}

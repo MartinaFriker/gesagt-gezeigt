@@ -28,3 +28,12 @@ test('twelve cards always fit without overflow', () => {
 test('zero cards', () => assert.deepEqual(fitGrid(0, 500, 500), { cols: 0, size: 0 }));
 
 test('size is capped', () => assert.equal(fitGrid(1, 3000, 3000, { max: 400 }).size, 400));
+
+test('labelRatio: label grows with the card and everything still fits', () => {
+  const { cols, size } = fitGrid(13, 343, 740, { gap: 12, labelRatio: 0.22 });
+  const rows = Math.ceil(13 / cols);
+  assert.ok(cols * size + (cols - 1) * 12 <= 343);
+  assert.ok(rows * size * 1.22 + (rows - 1) * 12 <= 740);
+  const one = fitGrid(1, 1000, 600, { gap: 12, labelRatio: 0.25 });
+  assert.equal(one.size, Math.floor(600 / 1.25));
+});

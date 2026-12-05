@@ -2,5 +2,6 @@
 import { rerender } from './app.js';
 import './picker.js';
 import './quick-ui.js';
+import './show.js';
 
 rerender();

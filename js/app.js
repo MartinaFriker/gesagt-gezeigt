@@ -72,14 +72,18 @@ export function buildCard(item) {
   return card;
 }
 
-export function layoutCards(container, count) {
+// Sizes the cards to fill the container. With labelRatio the word below grows with the card.
+export function layoutCards(container, count, { labelRatio = 0 } = {}) {
   const style = getComputedStyle(container);
   const gap = parseFloat(style.getPropertyValue('--gap')) || 12;
   const showWords = !document.body.classList.contains('no-words');
-  const label = showWords ? parseFloat(style.getPropertyValue('--label')) || 34 : 0;
-  const { cols, size } = fitGrid(count, container.clientWidth, container.clientHeight, { gap, label: label + 4, max: 420 });
+  const fixedLabel = showWords && !labelRatio ? (parseFloat(style.getPropertyValue('--label')) || 34) + 4 : 0;
+  const ratio = showWords ? labelRatio : 0;
+  const { cols, size } = fitGrid(count, container.clientWidth, container.clientHeight,
+    { gap, label: fixedLabel, labelRatio: ratio, max: 420 });
   container.style.gridTemplateColumns = `repeat(${cols}, ${size}px)`;
   container.style.setProperty('--size', size + 'px');
+  if (ratio) container.style.setProperty('--label', Math.floor(size * ratio) + 'px');
   for (const card of container.children) card.style.width = size + 'px';
 }
 
