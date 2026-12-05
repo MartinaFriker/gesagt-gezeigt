@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Gesagt">
+  <meta name="theme-color" content="#FFFDF5">
+  <title>Gesagt – gezeigt</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <main id="teacher" class="teacher">
+    <header class="top">
+      <button id="text" class="said" type="button" aria-label="Erkannter Satz – antippen zum Bearbeiten">
+        <span id="text-content" class="placeholder">Mikrofon antippen und sprechen</span>
+      </button>
+      <form id="text-form" class="said-form" hidden>
+        <input id="text-input" type="text" enterkeyhint="done" autocomplete="off" autocapitalize="sentences"
+               placeholder="Satz eintippen oder mit der Diktier-Taste sprechen" aria-label="Satz">
+        <button type="submit" class="btn">Fertig</button>
+      </form>
+      <button id="gear" class="icon-btn" type="button" aria-label="Einstellungen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm7.4-2.5.1-1-.1-1 2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1l-.4-2.7h-4l-.4 2.7c-.6.3-1.2.6-1.7 1l-2.5-1-2 3.5L4.6 11l-.1 1 .1 1-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.7h4l.4-2.7c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5-2.1-1.6Z"/></svg>
+      </button>
+    </header>
+
+    <p id="hint" class="hint" role="status" aria-live="polite"></p>
+    <section id="row" class="row" aria-label="Bilder"></section>
+
+    <nav class="bar">
+      <button id="quick" class="icon-btn big" type="button" aria-label="Schnellsätze">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h2v2H4V6Zm4 0h12v2H8V6Zm-4 5h2v2H4v-2Zm4 0h12v2H8v-2Zm-4 5h2v2H4v-2Zm4 0h12v2H8v-2Z"/></svg>
+      </button>
+      <button id="mic" class="mic" type="button" aria-label="Sprechen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11h-2Z"/></svg>
+      </button>
+      <div class="bar-right">
+        <button id="save" class="icon-btn big" type="button" aria-label="Merken" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 17.3-6.2 3.7 1.7-7L2 9.2l7.1-.6L12 2l2.9 6.6 7.1.6-5.5 4.8 1.7 7z"/></svg>
+        </button>
+        <button id="show" class="btn primary" type="button" disabled>Zeigen</button>
+      </div>
+    </nav>
+  </main>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
