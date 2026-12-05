@@ -1,0 +1,66 @@
+// Spoken sentence -> row of pictogram items.
+import { tokenize, isDropped, wordGroup, lemmaCandidates } from './text.js';
+import { ArasaacOffline } from './arasaac.js';
+
+const MAX_ALTERNATIVES = 12;
+
+export async function sentenceToItems(text, { learned, arasaac, level = 1 }) {
+  const tokens = tokenize(text);
+  const items = [];
+  let offline = false;
+
+  // Returns hits, or null once ARASAAC is unreachable (no further calls after that).
+  async function search(term) {
+    if (offline) return null;
+    try {
+      return await arasaac.search(term);
+    } catch (err) {
+      if (err instanceof ArasaacOffline) {
+        offline = true;
+        return null;
+      }
+      throw err;
+    }
+  }
+
+  const fromHits = (word, hits) => ({ word, picto: hits[0], alternatives: hits.slice(0, MAX_ALTERNATIVES), source: 'search' });
+
+  for (let i = 0; i < tokens.length; ) {
+    const token = tokens[i];
+
+    const m = learned.match(tokens, i);
+    if (m) {
+      const word = tokens.slice(i, i + m.length).join(' ');
+      if (!m.entry.drop) items.push({ word, picto: m.entry, alternatives: [], source: 'learned' });
+      i += m.length;
+      continue;
+    }
+
+    if (isDropped(token, level)) { i += 1; continue; }
+
+    // Multi-word ARASAAC terms such as «Zähne putzen».
+    const next = tokens[i + 1];
+    if (next !== undefined && !isDropped(next, level)) {
+      const pair = token + ' ' + next;
+      const hits = await search(pair);
+      if (hits?.length && hits[0].label.toLowerCase() === pair) {
+        items.push(fromHits(pair, hits));
+        i += 2;
+        continue;
+      }
+    }
+
+    let found = null;
+    for (const candidate of lemmaCandidates(token)) {
+      const hits = await search(candidate);
+      if (hits === null) break;
+      if (hits.length) { found = hits; break; }
+    }
+    items.push(found
+      ? fromHits(token, found)
+      : { word: token, picto: null, alternatives: [], source: wordGroup(token) ? 'text' : 'none' });
+    i += 1;
+  }
+
+  return { items, offline };
+}
