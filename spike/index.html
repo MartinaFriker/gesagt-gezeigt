@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Mikrofon-Test</title>
+<style>
+  body { font: 20px system-ui, sans-serif; margin: 24px; }
+  button { font-size: 28px; padding: 24px 40px; border-radius: 999px; border: 0; background: #3D7CC9; color: #fff; }
+  #log { margin-top: 24px; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h1>Mikrofon-Test</h1>
+<p>Modus: <b id="mode"></b></p>
+<button id="mic">🎤 Sprechen</button>
+<div id="log"></div>
+<script>
+  // Throwaway spike: does Web Speech recognition work here (Safari tab vs. home screen)?
+  const log = document.getElementById('log');
+  const add = (t) => { log.textContent = t + '\n' + log.textContent; };
+  const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  document.getElementById('mode').textContent = standalone ? 'Home-Bildschirm' : 'Browser-Tab';
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) add('Keine Spracherkennung vorhanden.');
+  document.getElementById('mic').onclick = () => {
+    if (!SR) return;
+    const r = new SR();
+    r.lang = 'de-CH'; r.interimResults = true; r.continuous = false;
+    r.onstart = () => add('… höre zu');
+    r.onresult = (e) => {
+      const res = e.results[e.results.length - 1];
+      add((res.isFinal ? 'FERTIG: ' : 'zwischen: ') + res[0].transcript);
+    };
+    r.onerror = (e) => add('Fehler: ' + e.error);
+    r.onend = () => add('— Ende');
+    try { r.start(); } catch (err) { add('Start-Fehler: ' + err.message); }
+  };
+</script>
+</body>
+</html>
