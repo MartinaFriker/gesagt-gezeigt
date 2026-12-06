@@ -10,6 +10,7 @@
     body { font: 17px/1.4 -apple-system, system-ui, sans-serif; margin: 0; padding: 14px; background: #FFFDF5; color: #1F2937; }
     h1 { font-size: 1.2rem; margin: 0 0 4px; }
     p { margin: 4px 0 10px; color: #6B7280; }
+    .steps { margin: 4px 0 12px; padding-left: 20px; } .steps li { margin-bottom: 6px; }
     .variants { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     button { font: inherit; font-weight: 600; min-height: 56px; border: 0; border-radius: 12px; background: #3D7CC9; color: #fff; padding: 6px; }
     button.small { background: #E5E0D0; color: #1F2937; min-height: 44px; }
@@ -18,14 +19,18 @@
 </head>
 <body>
   <h1>Mikrofon-Test</h1>
-  <p>Läuft als: <b id="mode"></b>. Jede Variante <b>dreimal nacheinander</b> antippen und jedes Mal kurz etwas sagen. Dann ein Bildschirmfoto vom Protokoll schicken.</p>
+  <p>Läuft als: <b id="mode"></b></p>
+  <ol class="steps">
+    <li><b>Test 1:</b> «Seite neu laden» tippen. <b>A</b> tippen, «Hallo» sagen, dann <b>nichts tippen</b> und warten, bis «— Ende» erscheint. Dann nochmals <b>A</b> tippen und «Hallo» sagen. Bildschirmfoto.</li>
+    <li><b>Test 2:</b> «Seite neu laden» tippen. <b>A</b> tippen, «Hallo» sagen, dann <b>Stopp</b> tippen und warten, bis «— Ende» erscheint. Dann nochmals <b>A</b> tippen und «Hallo» sagen. Bildschirmfoto.</li>
+  </ol>
   <div class="variants">
     <button data-v="A">A: jedes Mal neu</button>
     <button data-v="B">B: dieselbe wieder</button>
     <button data-v="C">C: neu, alte abbrechen</button>
     <button data-v="D">D: dauerhaft (continuous)</button>
   </div>
-  <p style="margin-top:10px"><button class="small" id="stop">Stopp</button> <button class="small" id="clear">Protokoll leeren</button></p>
+  <p style="margin-top:10px"><button class="small" id="stop">Stopp</button> <button class="small" id="clear">Protokoll leeren</button> <button class="small" id="reload">Seite neu laden</button></p>
   <div id="log"></div>
 <script>
   // Diagnostic page: which way of starting speech recognition works more than once on iPhone Safari?
@@ -77,6 +82,7 @@
 
   document.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => start(b.dataset.v)));
   document.getElementById('stop').onclick = () => { try { current?.stop(); add('stop()'); } catch (err) { add('stop-Fehler ' + err.message); } };
+  document.getElementById('reload').onclick = () => location.reload();
   document.getElementById('clear').onclick = () => { log.textContent = ''; };
 </script>
 </body>
