@@ -7,6 +7,7 @@ import { isSpeechSupported, listen } from './speech.js';
 import { fitGrid } from './layout.js';
 import { buildPlan, planFields, fieldPicture } from './plans.js';
 import { renderPlan } from './plan-view.js';
+import { needsFreshPage, saveHandoff, takeHandoff } from './handoff.js';
 
 export const learned = createLearned();
 export const arasaac = createArasaac();
@@ -309,6 +310,7 @@ async function runPlan(clean, id) {
 
 // --- Microphone ---
 let session = null;
+let recordings = 0; // recordings started on this page load (see handoff.js)
 let discardFinal = false; // set by «Alles löschen» so a late result does not refill the row
 const ERRORS = {
   'not-allowed': 'Mikrofon ist nicht erlaubt. Du kannst den Satz auch eintippen.',
@@ -331,6 +333,7 @@ function startListening() {
   els.mic.classList.add('listening');
   els.mic.setAttribute('aria-label', 'Aufnahme stoppen');
   els.text.classList.add('listening');
+  recordings += 1;
   session = listen({
     lang: getSettings().lang,
     onInterim: (t) => showText(t, true),
@@ -359,7 +362,31 @@ function startListening() {
   });
 }
 
-els.mic.addEventListener('click', () => (session ? stopListening() : startListening()));
+els.mic.addEventListener('click', () => {
+  if (session) { stopListening(); return; }
+  if (needsFreshPage(navigator, recordings)) {
+    // iPhone/iPad: a second recognition on the same page hears nothing. Reload and listen at once.
+    try {
+      saveHandoff(sessionStorage, state, { listen: true });
+      els.mic.classList.add('busy');
+      location.reload();
+      return;
+    } catch (err) {
+      console.error(err); // storage not available: try on this page anyway
+    }
+  }
+  startListening();
+});
+
+// After such a reload: put back sentence, pictures or plan, then listen.
+export function resumeAfterReload() {
+  let h = null;
+  try { h = takeHandoff(sessionStorage); } catch { /* storage not available */ }
+  if (!h) return;
+  Object.assign(state, { plan: null, items: [] }, h.state);
+  rerender();
+  if (h.listen && isSpeechSupported()) startListening();
+}
 
 // --- Clear everything: sentence and pictures ---
 els.clear.addEventListener('click', () => {
