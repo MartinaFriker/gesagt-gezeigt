@@ -1,11 +1,17 @@
 // Spoken sentence -> row of pictogram items.
-import { tokenize, isDropped, wordGroup, lemmaCandidates } from './text.js';
+import { tokenize, spokenTokens, isDropped, wordGroup, lemmaCandidates } from './text.js';
 import { ArasaacOffline } from './arasaac.js';
 
 const MAX_ALTERNATIVES = 12;
 
+// Text under a picture: the word as spoken («ist», not «sein»).
+// Pictures added with «+» and rows saved before `spoken` existed fall back.
+export const cardLabel = (item) => item.spoken ?? item.picto?.label ?? item.word ?? '';
+
 export async function sentenceToItems(text, { learned, arasaac, level = 1 }) {
   const tokens = tokenize(text);
+  const said = spokenTokens(text);
+  const spokenAt = (i, n = 1) => said.slice(i, i + n).join(' ');
   const items = [];
   let offline = false;
 
@@ -24,7 +30,7 @@ export async function sentenceToItems(text, { learned, arasaac, level = 1 }) {
     }
   }
 
-  const fromHits = (word, hits) => ({ word, picto: hits[0], alternatives: hits.slice(0, MAX_ALTERNATIVES), source: 'search' });
+  const fromHits = (word, spoken, hits) => ({ word, spoken, picto: hits[0], alternatives: hits.slice(0, MAX_ALTERNATIVES), source: 'search' });
 
   for (let i = 0; i < tokens.length; ) {
     const token = tokens[i];
@@ -32,7 +38,7 @@ export async function sentenceToItems(text, { learned, arasaac, level = 1 }) {
     const m = learned.match(tokens, i);
     if (m) {
       const word = tokens.slice(i, i + m.length).join(' ');
-      if (!m.entry.drop) items.push({ word, picto: m.entry, alternatives: [], source: 'learned' });
+      if (!m.entry.drop) items.push({ word, spoken: spokenAt(i, m.length), picto: m.entry, alternatives: [], source: 'learned' });
       i += m.length;
       continue;
     }
@@ -45,7 +51,7 @@ export async function sentenceToItems(text, { learned, arasaac, level = 1 }) {
       const pair = token + ' ' + next;
       const hits = await search(pair);
       if (hits?.length && hits[0].label.toLowerCase() === pair) {
-        items.push(fromHits(pair, hits));
+        items.push(fromHits(pair, spokenAt(i, 2), hits));
         i += 2;
         continue;
       }
@@ -57,8 +63,8 @@ export async function sentenceToItems(text, { learned, arasaac, level = 1 }) {
       if (hits?.length) { found = hits; break; }
     }
     items.push(found
-      ? fromHits(token, found)
-      : { word: token, picto: null, alternatives: [], source: wordGroup(token) ? 'text' : 'none' });
+      ? fromHits(token, spokenAt(i), found)
+      : { word: token, spoken: spokenAt(i), picto: null, alternatives: [], source: wordGroup(token) ? 'text' : 'none' });
     i += 1;
   }
 

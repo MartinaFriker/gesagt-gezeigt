@@ -10,8 +10,17 @@ for (const g of GROUP_ORDER) for (const w of GROUPS[g]) if (!GROUP_OF.has(w)) GR
 const SHOWN_FROM = { filler: Infinity, article: 3, aux: 3, person: 2, prep: 2, conj: 2 };
 
 export function normalize(text) {
-  return String(text ?? '')
-    .toLowerCase()
+  return clean(String(text ?? '').toLowerCase());
+}
+
+// Same split as tokenize(), but keeps the capitals as spoken (for the card labels).
+export function spokenTokens(text) {
+  const c = clean(String(text ?? ''));
+  return c ? c.split(' ') : [];
+}
+
+function clean(text) {
+  return text
     .replace(/['’`]/g, ' ')
     .replace(/[^\p{L}\p{N}\s]/gu, ' ')
     .replace(/\s+/g, ' ')

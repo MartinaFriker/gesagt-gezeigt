@@ -1,5 +1,5 @@
 // Teacher screen: speak or type a sentence, see the pictogram row.
-import { sentenceToItems } from './pipeline.js';
+import { sentenceToItems, cardLabel } from './pipeline.js';
 import { createLearned } from './learned.js';
 import { createArasaac, pictoUrl } from './arasaac.js';
 import { getSettings } from './settings-store.js';
@@ -59,15 +59,15 @@ export function buildCard(item) {
     const img = document.createElement('img');
     renderCardImage(img, item.picto);
     pic.append(img);
-    word.textContent = displayLabel(item.picto.label);
+    word.textContent = displayLabel(cardLabel(item));
   } else if (item.source === 'text') {
     card.classList.add('text');
-    pic.textContent = item.word;
+    pic.textContent = displayLabel(cardLabel(item));
     word.textContent = '';
   } else {
     card.classList.add('none');
     pic.textContent = '?';
-    word.textContent = item.word;
+    word.textContent = displayLabel(cardLabel(item));
   }
   card.append(pic, word);
   return card;
@@ -95,7 +95,7 @@ export function rerender() {
     const card = buildCard(item);
     card.setAttribute('role', 'button');
     card.tabIndex = 0;
-    card.setAttribute('aria-label', `${item.picto ? displayLabel(item.picto.label) : item.word} – antippen zum Ändern`);
+    card.setAttribute('aria-label', `${displayLabel(cardLabel(item))} – antippen zum Ändern`);
     card.addEventListener('click', () => hooks.cardTap?.(index));
     row.append(card);
   });

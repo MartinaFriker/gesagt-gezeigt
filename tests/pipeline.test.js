@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sentenceToItems } from '../js/pipeline.js';
+import { sentenceToItems, cardLabel } from '../js/pipeline.js';
 import { createLearned } from '../js/learned.js';
 import { ArasaacOffline } from '../js/arasaac.js';
 import { mem } from './helpers.js';
@@ -54,7 +54,7 @@ test('learned phrase becomes one item', async () => {
   learned.set('go poschte', { id: 99, label: 'einkaufen' });
   const { items } = await run('Mir gönd go poschte', { learned });
   const last = items.at(-1);
-  assert.deepEqual(last, { word: 'go poschte', picto: { id: 99, label: 'einkaufen' }, alternatives: [], source: 'learned' });
+  assert.deepEqual(last, { word: 'go poschte', spoken: 'go poschte', picto: { id: 99, label: 'einkaufen' }, alternatives: [], source: 'learned' });
 });
 
 test('learned drop removes the word', async () => {
@@ -84,7 +84,7 @@ test('negation is kept at level 1', async () => {
 
 test('unknown content word → none', async () => {
   const { items } = await run('xyzqq');
-  assert.deepEqual(items, [{ word: 'xyzqq', picto: null, alternatives: [], source: 'none' }]);
+  assert.deepEqual(items, [{ word: 'xyzqq', spoken: 'xyzqq', picto: null, alternatives: [], source: 'none' }]);
 });
 
 test('offline: all none, flag set, no throw, only one network call', async () => {
@@ -111,4 +111,21 @@ test('offline: cached words still get their pictures', async () => {
   const { items, offline } = await run('Nimm dein Heft', { arasaac });
   assert.equal(offline, true);
   assert.deepEqual(items.map((i) => i.picto?.label ?? null), [null, 'Heft']);
+});
+
+test('spoken keeps the word as said, with its capitals', async () => {
+  const { items } = await run('Nimm dein Heft, und setz dich!', { level: 2 });
+  assert.deepEqual(items.map((i) => i.spoken), ['Nimm', 'Heft', 'und', 'setz', 'dich']);
+});
+
+test('spoken of a two-word term keeps both words', async () => {
+  const arasaac = fakeArasaac({ 'zähne putzen': [P(2326, 'Zähne putzen')] });
+  const { items } = await run('Zähne putzen', { arasaac });
+  assert.equal(items[0].spoken, 'Zähne putzen');
+});
+
+test('card label is the spoken form, else the picture label', () => {
+  assert.equal(cardLabel({ word: 'ist', spoken: 'ist', picto: P(1, 'sein') }), 'ist');
+  assert.equal(cardLabel({ picto: P(1, 'sein') }), 'sein'); // picture added with «+»
+  assert.equal(cardLabel({ word: 'heft', picto: null }), 'heft'); // saved before «spoken» existed
 });
