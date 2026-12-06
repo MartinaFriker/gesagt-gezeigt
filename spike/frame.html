@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    html, body { margin: 0; height: 100%; background: transparent; }
+    button { width: 100%; height: 100%; font: 600 17px -apple-system, system-ui, sans-serif; border: 0; border-radius: 12px; background: #2F855A; color: #fff; }
+  </style>
+</head>
+<body>
+  <button id="go">F: im Rahmen</button>
+<script>
+  // Variant F: the recognition lives in this frame; the parent reloads the frame after every recording.
+  const post = (t) => parent.postMessage({ spike: t }, location.origin);
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  document.getElementById('go').onclick = () => {
+    if (!SR) { post('F: keine Spracherkennung im Rahmen'); return; }
+    const r = new SR();
+    r.lang = 'de-CH';
+    r.interimResults = true;
+    r.continuous = false;
+    for (const ev of ['start', 'audiostart', 'speechstart', 'speechend', 'audioend', 'nomatch']) r['on' + ev] = () => post('F ' + ev);
+    r.onresult = (e) => { const res = e.results[e.results.length - 1]; post(`F ${res.isFinal ? 'FERTIG' : 'zwischen'}: ${res[0].transcript}`); };
+    r.onerror = (e) => post('F FEHLER: ' + e.error + ' ' + (e.message || ''));
+    r.onend = () => { post('F — Ende'); parent.postMessage({ spikeReload: true }, location.origin); };
+    post('F start() …');
+    try { r.start(); } catch (err) { post('F Start-Fehler: ' + err.name + ' ' + err.message); }
+  };
+</script>
+</body>
+</html>

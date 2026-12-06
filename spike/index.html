@@ -23,12 +23,16 @@
   <ol class="steps">
     <li><b>Test 1:</b> «Seite neu laden» tippen. <b>A</b> tippen, «Hallo» sagen, dann <b>nichts tippen</b> und warten, bis «— Ende» erscheint. Dann nochmals <b>A</b> tippen und «Hallo» sagen. Bildschirmfoto.</li>
     <li><b>Test 2:</b> «Seite neu laden» tippen. <b>A</b> tippen, «Hallo» sagen, dann <b>Stopp</b> tippen und warten, bis «— Ende» erscheint. Dann nochmals <b>A</b> tippen und «Hallo» sagen. Bildschirmfoto.</li>
+    <li><b>Test 3:</b> «Seite neu laden». Den <b>grünen Knopf F</b> tippen, «Hallo» sagen, auf «— Ende» warten. Dann <b>F</b> nochmals tippen, «Hallo» sagen. Ein drittes Mal. Bildschirmfoto.</li>
+    <li><b>Test 4:</b> «Seite neu laden». <b>A</b> tippen, «Hallo» sagen, auf «— Ende» warten. Dann <b>E</b> tippen: Die Seite lädt neu und hört sofort zu – «Hallo» sagen. Bildschirmfoto.</li>
   </ol>
   <div class="variants">
     <button data-v="A">A: jedes Mal neu</button>
     <button data-v="B">B: dieselbe wieder</button>
     <button data-v="C">C: neu, alte abbrechen</button>
     <button data-v="D">D: dauerhaft (continuous)</button>
+    <button id="reloadstart">E: neu laden + starten</button>
+    <iframe id="frame" src="frame.html" title="F" style="border:0;width:100%;height:56px"></iframe>
   </div>
   <p style="margin-top:10px"><button class="small" id="stop">Stopp</button> <button class="small" id="clear">Protokoll leeren</button> <button class="small" id="reload">Seite neu laden</button></p>
   <div id="log"></div>
@@ -83,6 +87,27 @@
   document.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => start(b.dataset.v)));
   document.getElementById('stop').onclick = () => { try { current?.stop(); add('stop()'); } catch (err) { add('stop-Fehler ' + err.message); } };
   document.getElementById('reload').onclick = () => location.reload();
+
+  // Variant E: reload the page, then start right away without a new tap (log survives the reload).
+  document.getElementById('reloadstart').onclick = () => {
+    sessionStorage.setItem('spikeLog', log.textContent);
+    sessionStorage.setItem('spikeAutostart', '1');
+    location.reload();
+  };
+  if (sessionStorage.getItem('spikeAutostart')) {
+    sessionStorage.removeItem('spikeAutostart');
+    log.textContent = sessionStorage.getItem('spikeLog') || '';
+    add('— Seite neu geladen —');
+    start('E');
+  }
+
+  // Variant F: messages from the frame; after each recording the frame is loaded fresh.
+  const frame = document.getElementById('frame');
+  addEventListener('message', (e) => {
+    if (e.origin !== location.origin) return;
+    if (e.data?.spike) add(e.data.spike);
+    if (e.data?.spikeReload) setTimeout(() => { frame.src = 'frame.html?' + Date.now(); add('(Rahmen neu geladen)'); }, 300);
+  });
   document.getElementById('clear').onclick = () => { log.textContent = ''; };
 </script>
 </body>
