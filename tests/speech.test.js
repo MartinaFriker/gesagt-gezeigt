@@ -50,3 +50,24 @@ test('error with nothing heard is reported', () => {
   assert.deepEqual(events, ['error:aborted', 'end']);
   delete globalThis.webkitSpeechRecognition;
 });
+
+test('a second recording reuses the same recognition', () => {
+  let made = 0;
+  let starts = 0;
+  globalThis.webkitSpeechRecognition = class { constructor() { made += 1; } start() { starts += 1; } stop() {} abort() {} };
+  listen({ lang: 'de-CH' });
+  assert.equal(made, 1);
+  listen({ lang: 'de-CH' });
+  assert.equal(made, 1);
+  assert.equal(starts, 2);
+  delete globalThis.webkitSpeechRecognition;
+});
+
+test('no result at all: the recording is stopped after the silence time', async () => {
+  let stopped = 0;
+  globalThis.webkitSpeechRecognition = class { start() {} stop() { stopped += 1; } abort() {} };
+  listen({ lang: 'de-CH', silenceMs: 5 });
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(stopped, 1);
+  delete globalThis.webkitSpeechRecognition;
+});
