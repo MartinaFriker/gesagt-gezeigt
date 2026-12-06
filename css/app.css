@@ -71,6 +71,15 @@ svg { width: 100%; height: 100%; fill: currentColor; }
 }
 .card.none .pic { font-size: 3rem; font-weight: 700; color: #B45309; background: #FFF7E6; }
 .card.text .pic { font-size: 1.6rem; font-weight: 700; padding: 8px; text-align: center; }
+/* Small «+» between two pictures (teacher row only) */
+.row .card { position: relative; overflow: visible; }
+.row .card .pic { border-radius: 14px 14px 0 0; }
+.insert {
+  position: absolute; top: 50%; left: calc(var(--gap) / -2); transform: translate(-50%, -50%); z-index: 2;
+  width: 32px; height: 32px; padding: 0; border: 2px solid #fff; border-radius: 50%;
+  background: var(--accent); color: var(--accent-ink); font-size: 1.3rem; font-weight: 700; line-height: 1;
+  box-shadow: 0 1px 4px rgb(0 0 0 / .25); cursor: pointer; touch-action: manipulation;
+}
 .card.add { border-style: dashed; color: var(--accent); background: transparent; }
 .card.add .pic { font-size: 3rem; }
 .no-words .card .word { display: none; }

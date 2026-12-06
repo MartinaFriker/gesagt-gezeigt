@@ -8,6 +8,9 @@ const MAX_ALTERNATIVES = 12;
 // Pictures added with «+» and rows saved before `spoken` existed fall back.
 export const cardLabel = (item) => item.spoken ?? item.picto?.label ?? item.word ?? '';
 
+// New row with `item` placed before position `index` (the small «+» between two pictures).
+export const insertItem = (items, index, item) => [...items.slice(0, index), item, ...items.slice(index)];
+
 export async function sentenceToItems(text, { learned, arasaac, level = 1 }) {
   const tokens = tokenize(text);
   const said = spokenTokens(text);

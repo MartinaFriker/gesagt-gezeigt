@@ -152,6 +152,16 @@ export function rerender() {
     card.tabIndex = 0;
     card.setAttribute('aria-label', `${displayLabel(cardLabel(item))} – antippen zum Ändern`);
     card.addEventListener('click', () => hooks.cardTap?.(index));
+    if (index > 0 && hooks.addTap) {
+      // Small «+» on the border to the previous picture: insert a picture here.
+      const ins = document.createElement('button');
+      ins.type = 'button';
+      ins.className = 'insert';
+      ins.textContent = '+';
+      ins.setAttribute('aria-label', 'Bild hier einfügen');
+      ins.addEventListener('click', (e) => { e.stopPropagation(); hooks.addTap(index); });
+      card.append(ins);
+    }
     row.append(card);
   });
   if (state.items.length && hooks.addTap) {

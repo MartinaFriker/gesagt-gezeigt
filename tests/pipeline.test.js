@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sentenceToItems, cardLabel } from '../js/pipeline.js';
+import { sentenceToItems, cardLabel, insertItem } from '../js/pipeline.js';
 import { createLearned } from '../js/learned.js';
 import { ArasaacOffline } from '../js/arasaac.js';
 import { mem } from './helpers.js';
@@ -128,4 +128,11 @@ test('card label is the spoken form, else the picture label', () => {
   assert.equal(cardLabel({ word: 'ist', spoken: 'ist', picto: P(1, 'sein') }), 'ist');
   assert.equal(cardLabel({ picto: P(1, 'sein') }), 'sein'); // picture added with «+»
   assert.equal(cardLabel({ word: 'heft', picto: null }), 'heft'); // saved before «spoken» existed
+});
+
+test('a picture can be inserted between two others, as a new row', () => {
+  const items = [{ word: 'a' }, { word: 'c' }];
+  const out = insertItem(items, 1, { word: 'b' });
+  assert.deepEqual(out.map((i) => i.word), ['a', 'b', 'c']);
+  assert.equal(items.length, 2); // the old row is not changed
 });

@@ -2,6 +2,7 @@
 import { getState, setItems, hooks, learned, arasaac, renderCardImage, displayLabel, setHint,
   getField, updateField, setFieldText } from './app.js';
 import { lemmaCandidates, tokenize } from './text.js';
+import { insertItem } from './pipeline.js';
 import { ArasaacOffline } from './arasaac.js';
 import { openKv } from './kv.js';
 import { createPhotos, squareJpeg } from './photos.js';
@@ -189,13 +190,15 @@ hooks.cardTap = (index) => {
   });
 };
 
-// «+» card: add a picture at the end; nothing is learned.
-hooks.addTap = () => {
+// «+» card (end) or small «+» between two pictures: add a picture there; nothing is learned.
+hooks.addTap = (at = getState().items.length) => {
+  const before = getState().items;
   openPicker({
     word: '',
     onPick: (picto) => {
+      if (getState().items !== before) return rowChanged();
       const word = searchInput.value.trim() || picto.label;
-      setItems([...getState().items, { word, picto, alternatives: [], source: 'learned' }]);
+      setItems(insertItem(before, at, { word, picto, alternatives: [], source: 'learned' }));
     },
   });
 };
