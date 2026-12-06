@@ -1,4 +1,4 @@
-// «Merken» (star) and «Schnellsätze» (list) in the bottom bar.
+// «Satz speichern» (star) and «Sätze gespeichert» (list) in the bottom bar.
 import { getState, setSentence, renderCardImage, setHint } from './app.js';
 import { openKv } from './kv.js';
 import { createQuick } from './quick.js';
@@ -15,10 +15,10 @@ function sheet(html) {
 
 // --- Save ---
 const saveDialog = sheet(`
-  <form method="dialog" class="sheet-head"><h2 class="sheet-title">Satz merken</h2>
+  <form method="dialog" class="sheet-head"><h2 class="sheet-title">Satz speichern</h2>
     <button class="btn" value="cancel">Abbrechen</button></form>
   <form class="sheet-search save-form">
-    <input type="text" enterkeyhint="done" autocomplete="off" aria-label="Name des Schnellsatzes">
+    <input type="text" enterkeyhint="done" autocomplete="off" aria-label="Name des Satzes">
     <button class="btn primary" type="submit">Speichern</button>
   </form>`);
 const saveForm = saveDialog.querySelector('.save-form');
@@ -36,7 +36,7 @@ saveForm.addEventListener('submit', async (e) => {
   saveDialog.close();
   try {
     await quick.save(saveName.value, getState().items);
-    setHint('Gemerkt als Schnellsatz');
+    setHint('Satz gespeichert');
   } catch (err) {
     console.error(err);
     setHint('Speichern hat nicht geklappt.', true);
@@ -45,7 +45,7 @@ saveForm.addEventListener('submit', async (e) => {
 
 // --- List ---
 const listDialog = sheet(`
-  <form method="dialog" class="sheet-head"><h2 class="sheet-title">Schnellsätze</h2>
+  <form method="dialog" class="sheet-head"><h2 class="sheet-title">Sätze gespeichert</h2>
     <button class="btn" value="cancel">Schliessen</button></form>
   <p class="sheet-status" role="status"></p>
   <ul class="quick-list"></ul>`);
@@ -90,7 +90,7 @@ function entryRow(entry) {
     if (!confirm(`«${entry.name}» wirklich löschen?`)) return;
     await quick.remove(entry.id);
     li.remove();
-    if (!list.children.length) listStatus.textContent = 'Noch keine Schnellsätze. Mit dem Stern merkst du eine Bildreihe.';
+    if (!list.children.length) listStatus.textContent = 'Noch keine Sätze gespeichert. Mit dem Stern speicherst du eine Bildreihe.';
   });
 
   li.append(open, del);
@@ -103,11 +103,11 @@ document.getElementById('quick').addEventListener('click', async () => {
   listDialog.showModal();
   try {
     const entries = await quick.list();
-    if (!entries.length) listStatus.textContent = 'Noch keine Schnellsätze. Mit dem Stern merkst du eine Bildreihe.';
+    if (!entries.length) listStatus.textContent = 'Noch keine Sätze gespeichert. Mit dem Stern speicherst du eine Bildreihe.';
     list.append(...entries.map(entryRow));
   } catch (err) {
     console.error(err);
-    listStatus.textContent = 'Schnellsätze konnten nicht geladen werden.';
+    listStatus.textContent = 'Gespeicherte Sätze konnten nicht geladen werden.';
   }
 });
 
