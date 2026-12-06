@@ -105,8 +105,27 @@ export function renderPlan(container, plan, { renderImage, big = false, onFieldT
 
   let size;
   if (plan.kind === 'firstthen') {
-    size = cardSize(W, H, { unitsW: 2 + ARROW_RATIO, gapsW: 2 * gap, rows: 1, gap, label, labelRatio, max });
-    box.append(card(plan.first, { slot: 'first' }), arrowRight(), card(plan.then, { slot: 'then' }));
+    // A «Zuerst» and a «Dann» box sits above the two pictures.
+    const head = big ? 0 : 40;
+    const headRatio = big ? 0.2 : 0;
+    size = cardSize(W, H - gap, { unitsW: 2 + ARROW_RATIO, gapsW: 2 * gap, rows: 1, gap,
+      label: label + head, labelRatio: labelRatio + headRatio, max });
+    const heading = (text, column) => {
+      const h = document.createElement('div');
+      h.className = 'plan-head';
+      h.textContent = text;
+      h.style.gridArea = `1 / ${column}`;
+      h.style.height = (big ? Math.floor(size * headRatio) : head) + 'px';
+      h.style.fontSize = (big ? Math.floor(size * headRatio * 0.55) : 20) + 'px';
+      return h;
+    };
+    const first = card(plan.first, { slot: 'first' });
+    const arrow = arrowRight();
+    const then = card(plan.then, { slot: 'then' });
+    first.style.gridArea = '2 / 1';
+    arrow.style.gridArea = '2 / 2';
+    then.style.gridArea = '2 / 3';
+    box.append(heading('Zuerst', 1), heading('Dann', 3), first, arrow, then);
     box.style.gridTemplateColumns = `${size}px ${Math.round(size * ARROW_RATIO)}px ${size}px`;
   } else if (plan.kind === 'steps') {
     const steps = plan.steps.length ? plan.steps : [{ text: '', picto: null, alternatives: [] }];
