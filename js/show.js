@@ -15,17 +15,20 @@ document.body.append(view);
 const row = view.querySelector('.show-row');
 const LABEL_RATIO = 0.22;
 
+function toggle(ref) {
+  updateField(ref, { done: !getField(getState().plan, ref).done });
+  renderPlanBig();
+}
+
 function renderPlanBig() {
   const state = getState();
   renderPlan(row, state.plan, {
     renderImage: renderCardImage,
     big: true,
     hideEmpty: true,
-    // Ablaufplan: tapping a step ticks it off; tapping again takes the tick away.
-    onFieldTap: state.plan.kind === 'steps' ? (ref) => {
-      updateField(ref, { done: !getField(getState().plan, ref).done });
-      renderPlanBig();
-    } : null,
+    // Ablaufplan: tapping the circle or the picture ticks a step off; again takes the tick away.
+    onFieldTap: state.plan.kind === 'steps' ? toggle : null,
+    onToggle: toggle,
   });
 }
 

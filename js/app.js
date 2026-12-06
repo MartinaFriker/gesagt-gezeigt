@@ -117,6 +117,7 @@ function renderPlanRow() {
     renderImage: renderCardImage,
     onFieldTap: (ref) => hooks.fieldTap?.(ref),
     onAdd: state.mode === 'steps' && hasContent() ? addStep : null,
+    onToggle: (ref) => updateField(ref, { done: !getField(state.plan, ref).done }),
   });
 }
 

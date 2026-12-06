@@ -102,11 +102,13 @@ svg { width: 100%; height: 100%; fill: currentColor; }
 .card.field.situation { background: #C9C9C9; border-color: #B0B0B0; }
 .card.field.red .pic, .card.field.green .pic, .card.field.situation .pic { background: #fff; margin: 6px 6px 0; width: calc(100% - 12px); border-radius: 10px; }
 .card.field.empty .pic { font-size: 3rem; font-weight: 700; color: #B45309; }
-.card.field.done { opacity: .45; }
-.card.field.done::after {
-  content: '✓'; position: absolute; inset: 0; display: grid; place-items: center;
-  font-size: calc(var(--size) * .6); font-weight: 800; color: #16A34A; text-shadow: 0 0 6px #fff;
-}
+.card.field.done { opacity: .5; }
+.step { display: flex; align-items: center; }
+.tick { flex: none; padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+.tick:disabled { cursor: default; }
+.tick circle { fill: #fff; stroke: #9AA3AE; stroke-width: 1.4; }
+.tick path { fill: none; stroke-width: 4.2; stroke-linecap: round; stroke-linejoin: round; }
+.tick.done circle { fill: #16A34A; stroke: #15803D; }
 .card.invisible { visibility: hidden; }
 .plan-head {
   display: grid; place-items: center; border: 2px solid var(--line); border-radius: 12px;

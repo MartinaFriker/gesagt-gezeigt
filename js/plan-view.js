@@ -6,6 +6,29 @@ const SVG = 'http://www.w3.org/2000/svg';
 const ARROW_RATIO = 0.42; // arrow column width relative to a card
 const SMILEY_RATIO = 0.34;
 const SMILEY_OUT = SMILEY_RATIO * 0.3; // part of the smiley that sticks out of its card
+const TICK_RATIO = 0.3; // Ablaufplan: tick circle left of each picture
+const TICK_GAP = 0.06;
+const STEP_CELL = 1 + TICK_RATIO + TICK_GAP;
+let hatchId = 0;
+
+// Round tick button: a light hatched check when open, a green circle with a white check when done.
+function tickButton(done, onToggle) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'tick' + (done ? ' done' : '');
+  b.setAttribute('aria-pressed', String(Boolean(done)));
+  b.setAttribute('aria-label', done ? 'Erledigt – antippen zum Zurücknehmen' : 'Abhaken');
+  const id = 'hatch' + (++hatchId);
+  b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <defs><pattern id="${id}" width="1.6" height="1.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="1.6" height="1.6" fill="#E6E9ED"/>
+      <line x1="0" y1="0" x2="0" y2="1.6" stroke="#8C96A3" stroke-width=".8"/></pattern></defs>
+    <circle cx="12" cy="12" r="10.5"/>
+    <path d="M6.6 12.4l3.6 3.6 7.2-7.6" style="stroke:${done ? '#fff' : `url(#${id})`}"/></svg>`;
+  if (onToggle) b.addEventListener('click', (e) => { e.stopPropagation(); onToggle(); });
+  else b.disabled = true;
+  return b;
+}
 
 const FACE = {
   sad: 'M8 16.5c1-1.4 2.4-2.1 4-2.1s3 .7 4 2.1',
@@ -81,10 +104,11 @@ function cardSize(w, h, { unitsW, gapsW, rows, gap, label, labelRatio, max, extr
  * @param {HTMLElement} container
  * @param {object} plan
  * @param {{ renderImage: (img, picto) => void, big?: boolean, onFieldTap?: (ref) => void,
- *          onAdd?: () => void, hideEmpty?: boolean }} opts
+ *          onAdd?: () => void, onToggle?: (ref) => void, hideEmpty?: boolean }} opts
  *   ref = { slot: 'first'|'then'|'steps'|'situation'|'red'|'green', index?: number }
  */
-export function renderPlan(container, plan, { renderImage, big = false, onFieldTap = null, onAdd = null, hideEmpty = false } = {}) {
+export function renderPlan(container, plan, { renderImage, big = false, onFieldTap = null, onAdd = null,
+  onToggle = null, hideEmpty = false } = {}) {
   const style = getComputedStyle(container);
   const gap = parseFloat(style.getPropertyValue('--gap')) || 12;
   const W = container.clientWidth;
@@ -130,9 +154,24 @@ export function renderPlan(container, plan, { renderImage, big = false, onFieldT
   } else if (plan.kind === 'steps') {
     const steps = plan.steps.length ? plan.steps : [{ text: '', picto: null, alternatives: [] }];
     const n = steps.length + (onAdd ? 1 : 0);
-    const grid = fitGrid(n, W, H, { gap, label, labelRatio, max });
+    // Each cell is a tick circle plus the picture, so the grid is computed on a narrower width.
+    const grid = fitGrid(n, W / STEP_CELL, H, { gap: gap / STEP_CELL, label, labelRatio, max });
     size = grid.size;
-    steps.forEach((f, index) => box.append(card(f, { slot: 'steps', index })));
+    const tick = Math.round(size * TICK_RATIO);
+    const cell = (inner, field, ref) => {
+      const c = document.createElement('div');
+      c.className = 'step';
+      c.style.gap = Math.round(size * TICK_GAP) + 'px';
+      const t = field ? tickButton(field.done, onToggle ? () => onToggle(ref) : null) : document.createElement('span');
+      t.style.width = t.style.height = tick + 'px';
+      if (!field || (!field.text && !field.picto)) t.style.visibility = 'hidden';
+      c.append(t, inner);
+      return c;
+    };
+    steps.forEach((f, index) => {
+      const ref = { slot: 'steps', index };
+      box.append(cell(card(f, ref), f, ref));
+    });
     if (onAdd) {
       const add = document.createElement('div');
       add.className = 'card add';
@@ -141,9 +180,9 @@ export function renderPlan(container, plan, { renderImage, big = false, onFieldT
       add.innerHTML = '<div class="pic">+</div><div class="word"></div>';
       add.addEventListener('click', onAdd);
       cards.push(add);
-      box.append(add);
+      box.append(cell(add, null));
     }
-    box.style.gridTemplateColumns = `repeat(${grid.cols}, ${size}px)`;
+    box.style.gridTemplateColumns = `repeat(${grid.cols}, ${Math.floor(size * STEP_CELL)}px)`;
   } else {
     const red = plan.red.length ? plan.red : [{ text: '', picto: null, alternatives: [] }];
     const green = plan.green.length ? plan.green : [{ text: '', picto: null, alternatives: [] }];
