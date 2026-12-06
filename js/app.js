@@ -16,7 +16,7 @@ export const getState = () => state;
 const $ = (id) => document.getElementById(id);
 const els = {
   text: $('text'), textContent: $('text-content'), form: $('text-form'), input: $('text-input'),
-  hint: $('hint'), row: $('row'), mic: $('mic'), show: $('show'), save: $('save'),
+  hint: $('hint'), row: $('row'), mic: $('mic'), show: $('show'), save: $('save'), clear: $('clear'),
 };
 
 // Hooks filled in by other modules (picker, quick sentences, child view, settings).
@@ -112,6 +112,7 @@ export function rerender() {
   const empty = state.items.length === 0;
   els.show.disabled = empty;
   els.save.disabled = empty;
+  els.clear.disabled = empty && !state.text;
   showText(state.text);
 }
 
@@ -170,6 +171,7 @@ export async function run(text) {
 
 // --- Microphone ---
 let session = null;
+let discardFinal = false; // set by «Alles löschen» so a late result does not refill the row
 const ERRORS = {
   'not-allowed': 'Mikrofon ist nicht erlaubt. Du kannst den Satz auch eintippen.',
   'service-not-allowed': 'Mikrofon ist nicht erlaubt. Du kannst den Satz auch eintippen.',
@@ -183,6 +185,7 @@ function stopListening() {
 }
 
 function startListening() {
+  discardFinal = false;
   closeTextEdit();
   setHint('Ich höre zu …');
   els.mic.classList.add('listening');
@@ -192,6 +195,7 @@ function startListening() {
     lang: getSettings().lang,
     onInterim: (t) => showText(t, true),
     onFinal: (t) => {
+      if (discardFinal) return;
       if (t.trim()) run(t);
       else { setHint('Nichts gehört – nochmals versuchen.'); showText(state.text); }
     },
@@ -216,6 +220,14 @@ function startListening() {
 }
 
 els.mic.addEventListener('click', () => (session ? stopListening() : startListening()));
+
+// --- Clear everything: sentence and pictures ---
+els.clear.addEventListener('click', () => {
+  if (session) discardFinal = true;
+  stopListening();
+  closeTextEdit();
+  setSentence('', []);
+});
 
 // --- Typing as an alternative ---
 function openTextEdit() {

@@ -1,5 +1,5 @@
 // Service worker: app shell offline, ARASAAC pictures cached once loaded.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const SHELL = `gg-shell-${VERSION}`;
 const IMAGES = 'gg-images';
 const FILES = [
