@@ -5,18 +5,22 @@ import { createArasaac, pictoUrl } from './arasaac.js';
 import { getSettings } from './settings-store.js';
 import { isSpeechSupported, listen } from './speech.js';
 import { fitGrid } from './layout.js';
+import { buildPlan, planFields, fieldPicture } from './plans.js';
+import { renderPlan } from './plan-view.js';
 
 export const learned = createLearned();
 export const arasaac = createArasaac();
 
-// fromQuick: the row was loaded from a quick sentence and must stay exactly as saved.
-const state = { text: '', items: [], offline: false, fromQuick: false };
+// fromQuick: the row was loaded from a saved sentence and must stay exactly as saved.
+// mode: 'row' (Bildreihe) or a plan kind: 'firstthen' | 'steps' | 'alt'; plan is set in plan modes.
+const state = { text: '', items: [], offline: false, fromQuick: false, mode: 'row', plan: null };
 export const getState = () => state;
 
 const $ = (id) => document.getElementById(id);
 const els = {
   text: $('text'), textContent: $('text-content'), form: $('text-form'), input: $('text-input'),
   hint: $('hint'), row: $('row'), mic: $('mic'), show: $('show'), save: $('save'), clear: $('clear'),
+  modes: $('modes'),
 };
 
 // Hooks filled in by other modules (picker, quick sentences, child view, settings).
@@ -24,7 +28,26 @@ export const hooks = {
   cardTap: null, // (index) => void
   addTap: null, // () => void
   photoUrl: null, // async (photoId) => url | null
+  fieldTap: null, // (ref) => void, ref = { slot, index? } of a plan field
 };
+
+const EXAMPLES = {
+  firstthen: 'Sag z. B.: «Zuerst Mathe, dann Pause»',
+  steps: 'Sag z. B.: «Zuerst Hände waschen, dann essen, dann Zähne putzen»',
+  alt: 'Sag z. B.: «Wenn es zu laut ist, roter Weg schreien, grüner Weg Gehörschutz anziehen»',
+};
+
+const EMPTY_FIELD = () => ({ text: '', picto: null, alternatives: [] });
+export function emptyPlan(kind) {
+  if (kind === 'firstthen') return { kind, first: EMPTY_FIELD(), then: EMPTY_FIELD() };
+  if (kind === 'steps') return { kind, steps: [] };
+  return { kind, situation: EMPTY_FIELD(), red: [], green: [] };
+}
+
+// Something to show, save or clear?
+export const hasContent = () => (state.mode === 'row'
+  ? state.items.length > 0
+  : planFields(state.plan).some((f) => f.text || f.picto));
 
 const standalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 
@@ -88,7 +111,37 @@ export function layoutCards(container, count, { labelRatio = 0 } = {}) {
   for (const card of container.children) card.style.width = size + 'px';
 }
 
+function renderPlanRow() {
+  if (!state.plan) state.plan = emptyPlan(state.mode);
+  renderPlan(els.row, state.plan, {
+    renderImage: renderCardImage,
+    onFieldTap: (ref) => hooks.fieldTap?.(ref),
+    onAdd: state.mode === 'steps' && hasContent() ? addStep : null,
+  });
+}
+
+function addStep() {
+  const steps = [...state.plan.steps, EMPTY_FIELD()];
+  state.plan = { ...state.plan, steps };
+  rerender();
+  hooks.fieldTap?.({ slot: 'steps', index: steps.length - 1 });
+}
+
+function updateButtons() {
+  const empty = !hasContent();
+  els.show.disabled = empty;
+  els.save.disabled = empty;
+  els.clear.disabled = empty && !state.text;
+  for (const b of els.modes.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.mode === state.mode));
+}
+
 export function rerender() {
+  if (state.mode !== 'row') {
+    renderPlanRow();
+    updateButtons();
+    showText(state.text);
+    return;
+  }
   const { row } = els;
   row.replaceChildren();
   state.items.forEach((item, index) => {
@@ -109,12 +162,69 @@ export function rerender() {
     row.append(add);
   }
   layoutCards(row, row.children.length);
-  const empty = state.items.length === 0;
-  els.show.disabled = empty;
-  els.save.disabled = empty;
-  els.clear.disabled = empty && !state.text;
+  updateButtons();
   showText(state.text);
 }
+
+// --- Plans ---
+export const getField = (plan, { slot, index }) => (index === undefined ? plan[slot] : plan[slot][index]);
+
+// Replaces one field of the current plan (a copy, so a saved plan is never changed in place).
+export function updateField(ref, patch) {
+  const plan = structuredClone(state.plan);
+  const field = { ...getField(plan, ref), ...patch };
+  if (ref.index === undefined) plan[ref.slot] = field;
+  else plan[ref.slot][ref.index] = field;
+  state.plan = plan;
+  rerender();
+}
+
+// New text for a field: keep its picture, or look one up if it has none.
+export async function setFieldText(ref, text) {
+  const t = text.trim();
+  updateField(ref, { text: t });
+  if (!t || getField(state.plan, ref).picto) return;
+  const plan = state.plan;
+  try {
+    const found = await fieldPicture(t, { learned, arasaac });
+    if (state.plan !== plan) return; // changed meanwhile
+    updateField(ref, found);
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+export function setPlan(text, plan, { fromQuick = false } = {}) {
+  runId += 1;
+  els.mic.classList.remove('busy');
+  state.mode = plan.kind;
+  state.text = text;
+  state.plan = plan;
+  state.fromQuick = fromQuick;
+  state.offline = false;
+  setHint('');
+  rerender();
+}
+
+export function setMode(mode) {
+  if (mode === state.mode) return;
+  runId += 1; // a lookup for the old mode must not draw
+  els.mic.classList.remove('busy');
+  state.mode = mode;
+  state.plan = null;
+  state.items = mode === 'row' ? state.items : [];
+  const text = state.fromQuick ? '' : state.text;
+  state.text = text;
+  state.fromQuick = false;
+  setHint(mode === 'row' ? '' : EXAMPLES[mode]);
+  rerender();
+  if (text) run(text);
+}
+
+els.modes.addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-mode]');
+  if (b) setMode(b.dataset.mode);
+});
 
 export function setItems(items) {
   state.items = items;
@@ -130,7 +240,9 @@ export function setSentence(text, items, { fromQuick = false } = {}) {
   state.fromQuick = fromQuick;
   state.items = items;
   state.offline = false;
-  setHint('');
+  if (fromQuick) state.mode = 'row';
+  if (state.mode !== 'row') state.plan = null;
+  setHint(state.mode !== 'row' && !text ? EXAMPLES[state.mode] : '');
   rerender();
 }
 
@@ -146,6 +258,7 @@ export async function run(text) {
   showText(clean);
   setHint('Suche Bilder …');
   els.mic.classList.add('busy');
+  if (state.mode !== 'row') return runPlan(clean, id);
   try {
     const { items, offline } = await sentenceToItems(clean, { learned, arasaac, level: getSettings().level });
     if (id !== runId) return;
@@ -157,6 +270,30 @@ export async function run(text) {
     }
     state.text = clean;
     state.items = items;
+    state.offline = offline;
+    state.fromQuick = false;
+    setHint(offline ? 'Keine Verbindung zu ARASAAC' : '', offline);
+    rerender();
+  } catch (err) {
+    if (id === runId) setHint('Das hat nicht geklappt. Bitte nochmals versuchen.', true);
+    console.error(err);
+  } finally {
+    if (id === runId) els.mic.classList.remove('busy');
+  }
+}
+
+async function runPlan(clean, id) {
+  const mode = state.mode;
+  try {
+    const { plan, offline } = await buildPlan(mode, clean, { learned, arasaac });
+    if (id !== runId || mode !== state.mode) return;
+    if (!planFields(plan).some((f) => f.text)) {
+      showText(state.text);
+      setHint('Nichts erkannt. ' + EXAMPLES[mode], true);
+      return;
+    }
+    state.text = clean;
+    state.plan = plan;
     state.offline = offline;
     state.fromQuick = false;
     setHint(offline ? 'Keine Verbindung zu ARASAAC' : '', offline);
@@ -262,5 +399,8 @@ if (!isSpeechSupported()) {
   openTextEdit();
 }
 
-new ResizeObserver(() => layoutCards(els.row, els.row.children.length)).observe(els.row);
+new ResizeObserver(() => {
+  if (state.mode === 'row') layoutCards(els.row, els.row.children.length);
+  else renderPlanRow();
+}).observe(els.row);
 applySettings();

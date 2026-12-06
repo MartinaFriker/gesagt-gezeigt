@@ -1,5 +1,6 @@
 // Child view: only the checked pictures, as large as the screen allows.
-import { getState, buildCard, layoutCards } from './app.js';
+import { getState, buildCard, layoutCards, hasContent, renderCardImage, getField, updateField } from './app.js';
+import { renderPlan } from './plan-view.js';
 
 const view = document.createElement('section');
 view.className = 'show';
@@ -14,7 +15,22 @@ document.body.append(view);
 const row = view.querySelector('.show-row');
 const LABEL_RATIO = 0.22;
 
+function renderPlanBig() {
+  const state = getState();
+  renderPlan(row, state.plan, {
+    renderImage: renderCardImage,
+    big: true,
+    hideEmpty: true,
+    // Ablaufplan: tapping a step ticks it off; tapping again takes the tick away.
+    onFieldTap: state.plan.kind === 'steps' ? (ref) => {
+      updateField(ref, { done: !getField(getState().plan, ref).done });
+      renderPlanBig();
+    } : null,
+  });
+}
+
 function render() {
+  if (getState().mode !== 'row') { renderPlanBig(); return; }
   row.replaceChildren(...getState().items.map((item) => {
     // No «?» for the child: a word without picture is shown as plain text.
     const card = buildCard(item.source === 'none' ? { ...item, source: 'text' } : item);
@@ -25,7 +41,7 @@ function render() {
 }
 
 export function openShow() {
-  if (!getState().items.length) return;
+  if (!hasContent()) return;
   document.getElementById('teacher').hidden = true;
   view.hidden = false;
   render();
@@ -38,6 +54,10 @@ export function closeShow() {
   if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
 }
 
-new ResizeObserver(() => { if (!view.hidden) layoutCards(row, row.children.length, { labelRatio: LABEL_RATIO }); }).observe(row);
+new ResizeObserver(() => {
+  if (view.hidden) return;
+  if (getState().mode !== 'row') renderPlanBig();
+  else layoutCards(row, row.children.length, { labelRatio: LABEL_RATIO });
+}).observe(row);
 document.getElementById('show').addEventListener('click', openShow);
 view.querySelector('.show-back').addEventListener('click', closeShow);

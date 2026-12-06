@@ -1,11 +1,11 @@
 // Service worker: app shell offline, ARASAAC pictures cached once loaded.
-const VERSION = 'v7';
+const VERSION = 'v8';
 const SHELL = `gg-shell-${VERSION}`;
 const IMAGES = 'gg-images';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/main.js', 'js/app.js', 'js/picker.js', 'js/quick-ui.js', 'js/show.js', 'js/settings.js',
-  'js/pipeline.js', 'js/text.js', 'js/lexicon.js', 'js/learned.js', 'js/arasaac.js', 'js/speech.js',
+  'js/pipeline.js', 'js/plans.js', 'js/plan-view.js', 'js/text.js', 'js/lexicon.js', 'js/learned.js', 'js/arasaac.js', 'js/speech.js',
   'js/layout.js', 'js/settings-store.js', 'js/kv.js', 'js/photos.js', 'js/quick.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];

@@ -1,5 +1,6 @@
 // «Satz speichern» (star) and «Sätze gespeichert» (list) in the bottom bar.
-import { getState, setSentence, renderCardImage, setHint } from './app.js';
+import { getState, setSentence, setPlan, renderCardImage, setHint, hasContent } from './app.js';
+import { planFields } from './plans.js';
 import { openKv } from './kv.js';
 import { createQuick } from './quick.js';
 
@@ -25,7 +26,7 @@ const saveForm = saveDialog.querySelector('.save-form');
 const saveName = saveForm.querySelector('input');
 
 document.getElementById('save').addEventListener('click', () => {
-  if (!getState().items.length) return;
+  if (!hasContent()) return;
   saveName.value = getState().text;
   saveDialog.showModal();
   saveName.select();
@@ -35,7 +36,8 @@ saveForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   saveDialog.close();
   try {
-    await quick.save(saveName.value, getState().items);
+    const { mode, items, plan } = getState();
+    await quick.save(saveName.value, mode === 'row' ? items : [], mode === 'row' ? null : plan);
     setHint('Satz gespeichert');
   } catch (err) {
     console.error(err);
@@ -63,7 +65,10 @@ function entryRow(entry) {
   name.textContent = entry.name;
   const thumbs = document.createElement('span');
   thumbs.className = 'quick-thumbs';
-  for (const item of entry.items.slice(0, 6)) {
+  const shown = entry.plan
+    ? planFields(entry.plan).filter((f) => f.text || f.picto).map((f) => ({ picto: f.picto, word: f.text }))
+    : entry.items;
+  for (const item of shown.slice(0, 6)) {
     if (item.picto) {
       const img = document.createElement('img');
       renderCardImage(img, item.picto);
@@ -78,7 +83,8 @@ function entryRow(entry) {
   open.append(name, thumbs);
   open.addEventListener('click', () => {
     listDialog.close();
-    setSentence(entry.name, structuredClone(entry.items), { fromQuick: true });
+    if (entry.plan) setPlan(entry.name, structuredClone(entry.plan), { fromQuick: true });
+    else setSentence(entry.name, structuredClone(entry.items), { fromQuick: true });
   });
 
   const del = document.createElement('button');

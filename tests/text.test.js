@@ -73,3 +73,7 @@ test('lemmaCandidates: words ARASAAC files under another keyword', () => {
   assert.ok(lemmaCandidates('use').includes('draussen'));
   assert.ok(lemmaCandidates('stift').includes('Bleistift'));
 });
+
+test('running away is looked up as «flüchten»', () => {
+  assert.ok(lemmaCandidates('wegrennen').includes('flüchten'));
+});

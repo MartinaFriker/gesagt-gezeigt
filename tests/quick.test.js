@@ -40,3 +40,16 @@ test('empty name falls back to the first words', async () => {
   await q.save('   ', [item('Pause'), item('Jacke')]);
   assert.equal((await q.list())[0].name, 'Pause Jacke');
 });
+
+test('a plan is saved as a copy, old entries stay as they were', async () => {
+  const q = createQuick(memoryKv(), { now: (() => { let t = 0; return () => ++t; })() });
+  await q.save('Pause', [item('Pause')]);
+  const plan = { kind: 'steps', steps: [{ text: 'Mathe', picto: { id: 9, label: 'Mathe' }, alternatives: [], done: true }] };
+  await q.save('Morgen', [], plan);
+  plan.steps[0].text = 'changed';
+  const [morgen, pause] = await q.list();
+  assert.equal(morgen.plan.kind, 'steps');
+  assert.equal(morgen.plan.steps[0].text, 'Mathe');
+  assert.equal(morgen.plan.steps[0].done, undefined); // ticks are not saved
+  assert.equal(pause.plan, undefined);
+});

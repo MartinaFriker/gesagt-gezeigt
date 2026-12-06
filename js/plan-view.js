@@ -1,0 +1,159 @@
+// Draws a plan (Zuerst – dann, Ablaufplan, Alternativplan) into a container.
+// Used by the teacher screen (small labels, tappable fields) and the child view (big).
+import { fitGrid } from './layout.js';
+
+const SVG = 'http://www.w3.org/2000/svg';
+const ARROW_RATIO = 0.42; // arrow column width relative to a card
+const SMILEY_RATIO = 0.34;
+const SMILEY_OUT = SMILEY_RATIO * 0.3; // part of the smiley that sticks out of its card
+
+const FACE = {
+  sad: 'M8 16.5c1-1.4 2.4-2.1 4-2.1s3 .7 4 2.1',
+  happy: 'M7.8 14.2c1 1.8 2.4 2.7 4.2 2.7s3.2-.9 4.2-2.7',
+};
+
+function smiley(kind) {
+  const s = document.createElementNS(SVG, 'svg');
+  s.setAttribute('viewBox', '0 0 24 24');
+  s.setAttribute('class', `smiley ${kind}`);
+  s.setAttribute('aria-label', kind === 'sad' ? 'trauriges Gesicht' : 'lachendes Gesicht');
+  s.innerHTML = `<circle cx="12" cy="12" r="11"/><circle class="eye" cx="8.6" cy="9.5" r="1.3"/>
+    <circle class="eye" cx="15.4" cy="9.5" r="1.3"/><path class="mouth" d="${FACE[kind]}"/>`;
+  return s;
+}
+
+function arrowRight() {
+  const s = document.createElementNS(SVG, 'svg');
+  s.setAttribute('viewBox', '0 0 40 24');
+  s.setAttribute('class', 'plan-arrow');
+  s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = '<path d="M2 12h28M22 3l10 9-10 9"/>';
+  return s;
+}
+
+// Two bent arrows from the situation to the red row (up) and the green row (down).
+function forkArrows() {
+  const s = document.createElementNS(SVG, 'svg');
+  s.setAttribute('viewBox', '0 0 40 100');
+  s.setAttribute('preserveAspectRatio', 'none');
+  s.setAttribute('class', 'plan-fork');
+  s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = '<path d="M4 44V25h30M28 19l7 6-7 6"/><path d="M4 56v19h30M28 69l7 6-7 6"/>';
+  return s;
+}
+
+export function fieldCard(field, { color = '', onTap = null, smile = null, renderImage } = {}) {
+  const card = document.createElement('div');
+  card.className = `card field ${color}`.trim();
+  const pic = document.createElement('div');
+  pic.className = 'pic';
+  const word = document.createElement('div');
+  word.className = 'word';
+  word.textContent = field.text;
+  if (field.picto) {
+    const img = document.createElement('img');
+    renderImage(img, field.picto);
+    pic.append(img);
+  } else if (!field.text) {
+    card.classList.add('empty');
+    pic.textContent = '?';
+  }
+  card.append(pic, word);
+  if (field.done) card.classList.add('done');
+  if (smile) card.append(smiley(smile));
+  if (onTap) {
+    card.setAttribute('role', 'button');
+    card.tabIndex = 0;
+    card.setAttribute('aria-label', `${field.text || 'Leeres Feld'} – antippen`);
+    card.addEventListener('click', onTap);
+  }
+  return card;
+}
+
+// Largest square card so that `unitsW` cards (plus fixed gaps) fit across and `rows` rows fit down.
+function cardSize(w, h, { unitsW, gapsW, rows, gap, label, labelRatio, max, extra = 0 }) {
+  const byW = (w - gapsW) / (unitsW + extra);
+  const byH = (h - gap * (rows - 1) - rows * label) / (rows * (1 + labelRatio) + extra);
+  return Math.max(40, Math.floor(Math.min(byW, byH, max)));
+}
+
+/**
+ * @param {HTMLElement} container
+ * @param {object} plan
+ * @param {{ renderImage: (img, picto) => void, big?: boolean, onFieldTap?: (ref) => void,
+ *          onAdd?: () => void, hideEmpty?: boolean }} opts
+ *   ref = { slot: 'first'|'then'|'steps'|'situation'|'red'|'green', index?: number }
+ */
+export function renderPlan(container, plan, { renderImage, big = false, onFieldTap = null, onAdd = null, hideEmpty = false } = {}) {
+  const style = getComputedStyle(container);
+  const gap = parseFloat(style.getPropertyValue('--gap')) || 12;
+  const W = container.clientWidth;
+  const H = container.clientHeight;
+  const label = big ? 0 : 48;
+  const labelRatio = big ? 0.3 : 0;
+  const max = big ? 520 : 300;
+  const tap = (ref) => (onFieldTap ? () => onFieldTap(ref) : null);
+  const box = document.createElement('div');
+  box.className = `plan plan-${plan.kind}`;
+  const cards = [];
+  const card = (field, ref, opts = {}) => {
+    const c = fieldCard(field, { ...opts, onTap: tap(ref), renderImage });
+    if (hideEmpty && !field.text && !field.picto) c.classList.add('invisible');
+    cards.push(c);
+    return c;
+  };
+
+  let size;
+  if (plan.kind === 'firstthen') {
+    size = cardSize(W, H, { unitsW: 2 + ARROW_RATIO, gapsW: 2 * gap, rows: 1, gap, label, labelRatio, max });
+    box.append(card(plan.first, { slot: 'first' }), arrowRight(), card(plan.then, { slot: 'then' }));
+    box.style.gridTemplateColumns = `${size}px ${Math.round(size * ARROW_RATIO)}px ${size}px`;
+  } else if (plan.kind === 'steps') {
+    const steps = plan.steps.length ? plan.steps : [{ text: '', picto: null, alternatives: [] }];
+    const n = steps.length + (onAdd ? 1 : 0);
+    const grid = fitGrid(n, W, H, { gap, label, labelRatio, max });
+    size = grid.size;
+    steps.forEach((f, index) => box.append(card(f, { slot: 'steps', index })));
+    if (onAdd) {
+      const add = document.createElement('div');
+      add.className = 'card add';
+      add.setAttribute('role', 'button');
+      add.setAttribute('aria-label', 'Schritt hinzufügen');
+      add.innerHTML = '<div class="pic">+</div><div class="word"></div>';
+      add.addEventListener('click', onAdd);
+      cards.push(add);
+      box.append(add);
+    }
+    box.style.gridTemplateColumns = `repeat(${grid.cols}, ${size}px)`;
+  } else {
+    const red = plan.red.length ? plan.red : [{ text: '', picto: null, alternatives: [] }];
+    const green = plan.green.length ? plan.green : [{ text: '', picto: null, alternatives: [] }];
+    const k = Math.max(red.length, green.length);
+    size = cardSize(W, H, { unitsW: 1 + ARROW_RATIO + k, gapsW: (k + 1) * gap, rows: 2, gap, label, labelRatio, max, extra: SMILEY_OUT });
+    box.style.padding = `${Math.ceil(size * SMILEY_OUT)}px ${Math.ceil(size * SMILEY_OUT)}px 0 0`;
+    box.style.gridTemplateColumns = `${size}px ${Math.round(size * ARROW_RATIO)}px repeat(${k}, ${size}px)`;
+    const situation = card(plan.situation, { slot: 'situation' }, { color: 'situation' });
+    situation.style.gridArea = '1 / 1 / 3 / 2';
+    const fork = forkArrows();
+    fork.style.gridArea = '1 / 2 / 3 / 3';
+    box.append(situation, fork);
+    red.forEach((f, index) => {
+      const c = card(f, { slot: 'red', index }, { color: 'red', smile: index === red.length - 1 ? 'sad' : null });
+      c.style.gridArea = `1 / ${index + 3}`;
+      box.append(c);
+    });
+    green.forEach((f, index) => {
+      const c = card(f, { slot: 'green', index }, { color: 'green', smile: index === green.length - 1 ? 'happy' : null });
+      c.style.gridArea = `2 / ${index + 3}`;
+      box.append(c);
+    });
+  }
+
+  const labelPx = big ? Math.floor(size * labelRatio) : label;
+  box.style.setProperty('--size', size + 'px');
+  box.style.setProperty('--label', labelPx + 'px');
+  box.style.setProperty('--smiley', Math.round(size * SMILEY_RATIO) + 'px');
+  box.style.gap = gap + 'px';
+  for (const c of cards) c.style.width = size + 'px';
+  container.replaceChildren(box);
+}

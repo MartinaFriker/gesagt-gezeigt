@@ -1,12 +1,15 @@
 // Quick sentences: checked pictogram rows saved for later.
 export function createQuick(kv, { now = Date.now } = {}) {
   return {
-    async save(name, items) {
+    // A plan (Zuerst – dann, Ablaufplan, Alternativplan) is stored next to the items, without ticks.
+    async save(name, items, plan = null) {
       const t = now();
       const id = 'q' + t.toString(36) + Math.random().toString(36).slice(2, 6);
       const copy = structuredClone(items);
-      const fallback = copy.map((i) => i.picto?.label ?? i.word).join(' ');
-      await kv.set(id, { id, name: String(name ?? '').trim() || fallback, items: copy, created: t });
+      const fallback = copy.map((i) => i.picto?.label ?? i.word).join(' ') || 'Plan';
+      const entry = { id, name: String(name ?? '').trim() || fallback, items: copy, created: t };
+      if (plan) entry.plan = JSON.parse(JSON.stringify(plan, (k, v) => (k === 'done' ? undefined : v)));
+      await kv.set(id, entry);
       return id;
     },
     async list() {

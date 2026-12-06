@@ -73,7 +73,8 @@ d.addEventListener('change', (e) => {
   if (t.name === 'level') {
     saveSettings({ level: Number(t.value) });
     // A loaded quick sentence stays exactly as saved.
-    if (getState().text && !getState().fromQuick) run(getState().text);
+    // Word levels only apply to the picture row, not to plans.
+    if (getState().mode === 'row' && getState().text && !getState().fromQuick) run(getState().text);
   } else if (t.name === 'lang') {
     saveSettings({ lang: t.value });
   } else if (t.name === 'showWords') {
