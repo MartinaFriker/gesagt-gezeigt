@@ -10,7 +10,8 @@ view.innerHTML = `
   <button class="show-back" type="button" aria-label="Zurück">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 5.4 14 4l-8 8 8 8 1.4-1.4L8.8 12z"/></svg>
   </button>
-  <div class="show-row"></div>`;
+  <div class="show-row"></div>
+  <p class="credit show-credit">Piktogramme: ARASAAC</p>`;
 document.body.append(view);
 const row = view.querySelector('.show-row');
 const LABEL_RATIO = 0.22;

@@ -75,6 +75,13 @@ svg { width: 100%; height: 100%; fill: currentColor; }
 .card.add .pic { font-size: 3rem; }
 .no-words .card .word { display: none; }
 
+/* ARASAAC credit (required by the licence) */
+.credit { margin: -4px 0 0; text-align: center; font-size: .72rem; color: #A8A190; }
+.credit a { color: inherit; }
+.show-credit {
+  position: absolute; right: max(10px, env(safe-area-inset-right)); bottom: max(6px, env(safe-area-inset-bottom)); margin: 0;
+}
+
 /* Mode tabs: Bildreihe, Zuerst – dann, Ablaufplan, Alternativplan */
 .modes {
   display: flex; gap: 4px; padding: 4px; margin: 0 auto; max-width: 640px; width: 100%;
