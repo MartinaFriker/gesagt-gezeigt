@@ -1,43 +1,83 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="manifest" href="manifest.webmanifest">
-<title>Mikrofon-Test</title>
-<style>
-  body { font: 20px system-ui, sans-serif; margin: 24px; }
-  button { font-size: 28px; padding: 24px 40px; border-radius: 999px; border: 0; background: #3D7CC9; color: #fff; }
-  #log { margin-top: 24px; white-space: pre-wrap; }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Mikrofon-Test</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <style>
+    body { font: 17px/1.4 -apple-system, system-ui, sans-serif; margin: 0; padding: 14px; background: #FFFDF5; color: #1F2937; }
+    h1 { font-size: 1.2rem; margin: 0 0 4px; }
+    p { margin: 4px 0 10px; color: #6B7280; }
+    .variants { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    button { font: inherit; font-weight: 600; min-height: 56px; border: 0; border-radius: 12px; background: #3D7CC9; color: #fff; padding: 6px; }
+    button.small { background: #E5E0D0; color: #1F2937; min-height: 44px; }
+    #log { white-space: pre-wrap; font: 14px/1.35 ui-monospace, Menlo, monospace; background: #fff; border: 1px solid #E5E0D0; border-radius: 12px; padding: 10px; margin-top: 10px; min-height: 200px; }
+  </style>
 </head>
 <body>
-<h1>Mikrofon-Test</h1>
-<p>Modus: <b id="mode"></b></p>
-<button id="mic">🎤 Sprechen</button>
-<div id="log"></div>
+  <h1>Mikrofon-Test</h1>
+  <p>Läuft als: <b id="mode"></b>. Jede Variante <b>dreimal nacheinander</b> antippen und jedes Mal kurz etwas sagen. Dann ein Bildschirmfoto vom Protokoll schicken.</p>
+  <div class="variants">
+    <button data-v="A">A: jedes Mal neu</button>
+    <button data-v="B">B: dieselbe wieder</button>
+    <button data-v="C">C: neu, alte abbrechen</button>
+    <button data-v="D">D: dauerhaft (continuous)</button>
+  </div>
+  <p style="margin-top:10px"><button class="small" id="stop">Stopp</button> <button class="small" id="clear">Protokoll leeren</button></p>
+  <div id="log"></div>
 <script>
-  // Throwaway spike: does Web Speech recognition work here (Safari tab vs. home screen)?
+  // Diagnostic page: which way of starting speech recognition works more than once on iPhone Safari?
   const log = document.getElementById('log');
-  const add = (t) => { log.textContent = t + '\n' + log.textContent; };
+  const t0 = performance.now();
+  const add = (t) => { log.textContent = `${((performance.now() - t0) / 1000).toFixed(1)}s ${t}\n` + log.textContent; };
   const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-  document.getElementById('mode').textContent = standalone ? 'Home-Bildschirm' : 'Browser-Tab';
+  document.getElementById('mode').textContent = (standalone ? 'Home-Bildschirm' : 'Browser-Tab') + ' · ' + (navigator.userAgent.match(/OS [\d_]+/)?.[0] ?? '');
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) add('Keine Spracherkennung vorhanden.');
-  document.getElementById('mic').onclick = () => {
-    if (!SR) return;
-    const r = new SR();
-    r.lang = 'de-CH'; r.interimResults = true; r.continuous = false;
-    r.onstart = () => add('… höre zu');
+
+  let shared = null;
+  let current = null;
+  let run = 0;
+
+  function wire(r, v, n) {
+    const tag = `${v}${n}`;
+    for (const ev of ['start', 'audiostart', 'soundstart', 'speechstart', 'speechend', 'soundend', 'audioend', 'nomatch']) {
+      r['on' + ev] = () => add(`${tag} ${ev}`);
+    }
     r.onresult = (e) => {
       const res = e.results[e.results.length - 1];
-      add((res.isFinal ? 'FERTIG: ' : 'zwischen: ') + res[0].transcript);
+      add(`${tag} ${res.isFinal ? 'FERTIG' : 'zwischen'}: ${res[0].transcript}`);
     };
-    r.onerror = (e) => add('Fehler: ' + e.error);
-    r.onend = () => add('— Ende');
-    try { r.start(); } catch (err) { add('Start-Fehler: ' + err.message); }
-  };
+    r.onerror = (e) => add(`${tag} FEHLER: ${e.error} ${e.message || ''}`);
+    r.onend = () => {
+      add(`${tag} — Ende`);
+      if (v === 'C') { try { r.abort(); } catch (err) { /* ignore */ } }
+    };
+  }
+
+  function start(v) {
+    if (!SR) return;
+    run += 1;
+    let r;
+    if (v === 'B') r = shared ??= new SR();
+    else {
+      if (v === 'C' && current) { try { current.abort(); } catch (err) { /* ignore */ } }
+      r = new SR();
+    }
+    r.lang = 'de-CH';
+    r.interimResults = true;
+    r.continuous = v === 'D';
+    wire(r, v, run);
+    current = r;
+    add(`${v}${run} start() …`);
+    try { r.start(); } catch (err) { add(`${v}${run} Start-Fehler: ${err.name} ${err.message}`); }
+  }
+
+  document.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => start(b.dataset.v)));
+  document.getElementById('stop').onclick = () => { try { current?.stop(); add('stop()'); } catch (err) { add('stop-Fehler ' + err.message); } };
+  document.getElementById('clear').onclick = () => { log.textContent = ''; };
 </script>
 </body>
 </html>

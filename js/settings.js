@@ -31,6 +31,7 @@ d.innerHTML = `
     <fieldset class="info"><legend>Info</legend>
       <p>Piktogramme: Sergio Palao. Herkunft: ARASAAC (<a href="https://arasaac.org" target="_blank" rel="noopener">https://arasaac.org</a>). Lizenz: CC BY-NC-SA. Eigentum: Gobierno de Aragón (Spanien).</p>
       <p>Die Spracherkennung übernimmt der Browser (Apple oder Google). Die App selbst speichert keine Aufnahmen. Gelernte Wörter, eigene Fotos und gespeicherte Sätze bleiben nur auf diesem Gerät.</p>
+      <p class="version">Version: –</p>
       <p>Tipp: Die App über «Teilen → Zum Home-Bildschirm» installieren. Im normalen Safari-Tab kann Safari gespeicherte Wörter, Fotos und gespeicherte Sätze löschen, wenn die Seite länger als 7 Tage nicht geöffnet wurde.</p>
     </fieldset>
   </div>`;
@@ -83,7 +84,19 @@ d.addEventListener('change', (e) => {
   }
 });
 
+// The installed version is the name of the service worker's shell cache (gg-shell-vN).
+async function showVersion() {
+  const el = d.querySelector('.version');
+  try {
+    const shell = (await caches.keys()).find((k) => k.startsWith('gg-shell-'));
+    el.textContent = 'Version: ' + (shell ? shell.slice('gg-shell-'.length) : 'ohne Offline-Speicher');
+  } catch {
+    el.textContent = 'Version: unbekannt';
+  }
+}
+
 document.getElementById('gear').addEventListener('click', () => {
   fill();
+  showVersion();
   d.showModal();
 });
