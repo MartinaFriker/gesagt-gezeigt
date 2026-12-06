@@ -178,6 +178,8 @@ const ERRORS = {
   'no-speech': 'Nichts gehört – nochmals versuchen.',
   'network': 'Keine Verbindung.',
   'audio-capture': 'Kein Mikrofon gefunden.',
+  'aborted': 'Aufnahme wurde abgebrochen – nochmals antippen.',
+  'language-not-supported': 'Schweizer Erkennung geht hier nicht – in den Einstellungen «Deutsch (Deutschland)» wählen.',
 };
 
 function stopListening() {
@@ -204,7 +206,7 @@ function startListening() {
       if (blocked && standalone()) {
         setHint('Mikrofon geht nur im Safari-Tab – oder Diktier-Taste der Tastatur benutzen.', true);
       } else {
-        setHint(ERRORS[code] ?? 'Spracherkennung hat nicht geklappt.', true);
+        setHint(ERRORS[code] ?? `Spracherkennung hat nicht geklappt (${code}). Nochmals antippen.`, true);
       }
       if (blocked) openTextEdit();
       showText(state.text);

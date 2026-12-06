@@ -21,3 +21,32 @@ test('constructor failure is reported the same way', async () => {
   assert.deepEqual(events, ['start-failed', 'end']);
   delete globalThis.webkitSpeechRecognition;
 });
+
+// Fake recognition that the test drives by hand.
+function fakeSR() {
+  let last;
+  globalThis.webkitSpeechRecognition = class { constructor() { last = this; } start() {} stop() {} };
+  return () => last;
+}
+const result = (transcript, isFinal = false) => ({ results: [Object.assign([{ transcript }], { isFinal })] });
+
+test('error after something was heard still delivers the text', () => {
+  const r = fakeSR();
+  const events = [];
+  listen({ lang: 'de-CH', onFinal: (t) => events.push('final:' + t), onError: (c) => events.push('error:' + c), onEnd: () => events.push('end') });
+  r().onresult(result('Wir gehen'));
+  r().onerror({ error: 'aborted' });
+  r().onend();
+  assert.deepEqual(events, ['final:Wir gehen', 'end']);
+  delete globalThis.webkitSpeechRecognition;
+});
+
+test('error with nothing heard is reported', () => {
+  const r = fakeSR();
+  const events = [];
+  listen({ lang: 'de-CH', onFinal: (t) => events.push('final:' + t), onError: (c) => events.push('error:' + c), onEnd: () => events.push('end') });
+  r().onerror({ error: 'aborted' });
+  r().onend();
+  assert.deepEqual(events, ['error:aborted', 'end']);
+  delete globalThis.webkitSpeechRecognition;
+});

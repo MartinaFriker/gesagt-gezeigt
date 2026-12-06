@@ -22,7 +22,8 @@ export function listen({ lang, onInterim, onFinal, onEnd, onError }) {
 
   let finalText = '';
   let lastInterim = '';
-  let failed = false;
+  let delivered = false; // final text or error already passed on
+  const heard = () => (finalText || lastInterim).trim();
 
   r.onresult = (e) => {
     let interim = '';
@@ -34,11 +35,16 @@ export function listen({ lang, onInterim, onFinal, onEnd, onError }) {
     lastInterim = (finalText + ' ' + interim).trim();
     onInterim?.(lastInterim);
   };
-  r.onerror = (e) => { failed = true; onError?.(e.error || 'unknown'); };
+  r.onerror = (e) => {
+    if (delivered) return;
+    delivered = true;
+    // Safari may report an error after it already heard words: keep them.
+    if (heard()) onFinal?.(heard());
+    else onError?.(e.error || 'unknown');
+  };
   r.onend = () => {
     // Safari sometimes ends without marking a result final: use what was heard.
-    const text = (finalText || lastInterim).trim();
-    if (!failed) onFinal?.(text);
+    if (!delivered) { delivered = true; onFinal?.(heard()); }
     onEnd?.();
   };
 
