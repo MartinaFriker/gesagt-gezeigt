@@ -4,7 +4,7 @@ import { createSettingsStore } from '../js/settings-store.js';
 import { mem } from './helpers.js';
 
 test('defaults', () => {
-  assert.deepEqual(createSettingsStore(mem()).get(), { lang: 'de-CH', showWords: true, level: 1 });
+  assert.deepEqual(createSettingsStore(mem()).get(), { lang: 'de-CH', showWords: true, level: 2 });
 });
 
 test('save merges and persists', () => {
@@ -16,7 +16,7 @@ test('save merges and persists', () => {
 test('invalid stored values fall back to defaults', () => {
   const s = mem();
   s.setItem('gg.settings', JSON.stringify({ lang: 'fr', level: 9, showWords: 'x' }));
-  assert.deepEqual(createSettingsStore(s).get(), { lang: 'de-CH', showWords: true, level: 1 });
+  assert.deepEqual(createSettingsStore(s).get(), { lang: 'de-CH', showWords: true, level: 2 });
 });
 
 test('save survives a full storage', () => {

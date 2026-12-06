@@ -171,7 +171,7 @@ Wortaufbereitung später erlauben (eine Funktion «Satz → Begriffe»).
 - Erkennungssprache: «Deutsch (Schweiz)» (Standard) oder «Deutsch
   (Deutschland)».
 - Wörter unter den Bildern anzeigen: ein/aus (Standard: ein).
-- **Wortstufe** (Standard: Stufe 1):
+- **Wortstufe** (Standard: Stufe 2):
   - *Stufe 1 – Wichtige Wörter:* Tun-Wörter, Namenwörter, Eigenschaften,
     Zeit- und Ortswörter (auf, unter, neben …), «nicht/kein», Fragewörter.
   - *Stufe 2 – Mehr Wörter:* zusätzlich Personen (ich, du, wir, er, sie …),

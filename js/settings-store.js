@@ -1,5 +1,5 @@
 // Teacher settings, kept in localStorage.
-const DEFAULTS = { lang: 'de-CH', showWords: true, level: 1 };
+const DEFAULTS = { lang: 'de-CH', showWords: true, level: 2 };
 const VALID = {
   lang: (v) => v === 'de-CH' || v === 'de-DE',
   showWords: (v) => typeof v === 'boolean',
