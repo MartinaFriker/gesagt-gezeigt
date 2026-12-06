@@ -4,6 +4,7 @@ import { fitGrid } from './layout.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const ARROW_RATIO = 0.42; // arrow column width relative to a card
+const FORK_RATIO = 0.6; // Alternativplan: wider, so the diagonal arrows are not too steep
 const SMILEY_RATIO = 0.34;
 const SMILEY_OUT = SMILEY_RATIO * 0.3; // part of the smiley that sticks out of its card
 const TICK_RATIO = 0.3; // Ablaufplan: tick circle left of each picture
@@ -54,15 +55,32 @@ function arrowRight() {
   return s;
 }
 
-// Two bent arrows from the situation to the red row (up) and the green row (down).
+// Two straight diagonal arrows from the situation to the red row (up) and the green row (down).
+// The paths are drawn in real pixels once the grid is laid out, so the arrow heads keep their shape.
 function forkArrows() {
   const s = document.createElementNS(SVG, 'svg');
-  s.setAttribute('viewBox', '0 0 40 100');
-  s.setAttribute('preserveAspectRatio', 'none');
   s.setAttribute('class', 'plan-fork');
   s.setAttribute('aria-hidden', 'true');
-  s.innerHTML = '<path d="M4 44V25h30M28 19l7 6-7 6"/><path d="M4 56v19h30M28 69l7 6-7 6"/>';
   return s;
+}
+
+function arrowPath(x0, y0, x1, y1, head) {
+  const a = Math.atan2(y1 - y0, x1 - x0);
+  const side = (d) => `${x1 - head * Math.cos(a + d)} ${y1 - head * Math.sin(a + d)}`;
+  return `M${x0} ${y0}L${x1} ${y1}M${side(0.5)}L${x1} ${y1}L${side(-0.5)}`;
+}
+
+function drawFork(svg, gap) {
+  const { width: w, height: h } = svg.getBoundingClientRect();
+  if (!w || !h) return;
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  const rowH = (h - gap) / 2;
+  const pad = Math.max(4, w * 0.08);
+  const head = Math.min(w * 0.3, 22);
+  const mid = h / 2;
+  const spread = Math.min(rowH * 0.12, 14); // the two arrows start a little apart
+  svg.innerHTML = `<path d="${arrowPath(pad, mid - spread, w - pad, rowH / 2, head)}"/>
+    <path d="${arrowPath(pad, mid + spread, w - pad, h - rowH / 2, head)}"/>`;
 }
 
 export function fieldCard(field, { color = '', onTap = null, smile = null, renderImage } = {}) {
@@ -187,9 +205,9 @@ export function renderPlan(container, plan, { renderImage, big = false, onFieldT
     const red = plan.red.length ? plan.red : [{ text: '', picto: null, alternatives: [] }];
     const green = plan.green.length ? plan.green : [{ text: '', picto: null, alternatives: [] }];
     const k = Math.max(red.length, green.length);
-    size = cardSize(W, H, { unitsW: 1 + ARROW_RATIO + k, gapsW: (k + 1) * gap, rows: 2, gap, label, labelRatio, max, extra: SMILEY_OUT });
+    size = cardSize(W, H, { unitsW: 1 + FORK_RATIO + k, gapsW: (k + 1) * gap, rows: 2, gap, label, labelRatio, max, extra: SMILEY_OUT });
     box.style.padding = `${Math.ceil(size * SMILEY_OUT)}px ${Math.ceil(size * SMILEY_OUT)}px 0 0`;
-    box.style.gridTemplateColumns = `${size}px ${Math.round(size * ARROW_RATIO)}px repeat(${k}, ${size}px)`;
+    box.style.gridTemplateColumns = `${size}px ${Math.round(size * FORK_RATIO)}px repeat(${k}, ${size}px)`;
     const situation = card(plan.situation, { slot: 'situation' }, { color: 'situation' });
     situation.style.gridArea = '1 / 1 / 3 / 2';
     const fork = forkArrows();
@@ -214,4 +232,6 @@ export function renderPlan(container, plan, { renderImage, big = false, onFieldT
   box.style.gap = gap + 'px';
   for (const c of cards) c.style.width = size + 'px';
   container.replaceChildren(box);
+  const fork = box.querySelector('.plan-fork');
+  if (fork) drawFork(fork, gap);
 }
