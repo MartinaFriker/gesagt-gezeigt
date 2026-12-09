@@ -32,3 +32,13 @@ test('memoryKv keys and del', async () => {
   await kv.del('x');
   assert.deepEqual(await kv.keys(), ['y']);
 });
+
+import { containRect } from '../js/photos.js';
+
+test('containRect fits a wide image into the square, centred, without cropping', () => {
+  assert.deepEqual(containRect(400, 200, 100), { dx: 0, dy: 25, dw: 100, dh: 50 });
+});
+
+test('containRect fits a tall image into the square, centred', () => {
+  assert.deepEqual(containRect(100, 300, 90), { dx: 30, dy: 0, dw: 30, dh: 90 });
+});

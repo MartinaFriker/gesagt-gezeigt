@@ -1,11 +1,12 @@
-// Picker sheet: replace, remove or add a pictogram, or use an own photo.
+// Picker sheet: replace, remove or add a pictogram, use an own photo,
+// or paste a picture the teacher copied from a web image search.
 import { getState, setItems, hooks, learned, arasaac, renderCardImage, displayLabel, setHint,
   getField, updateField, setFieldText } from './app.js';
 import { lemmaCandidates, tokenize } from './text.js';
 import { insertItem } from './pipeline.js';
 import { ArasaacOffline } from './arasaac.js';
 import { openKv } from './kv.js';
-import { createPhotos, squareJpeg } from './photos.js';
+import { createPhotos, squareJpeg, fitSquareJpeg } from './photos.js';
 
 export const photos = createPhotos(openKv('photos'));
 hooks.photoUrl = (id) => photos.url(id).catch(() => null);
@@ -67,8 +68,46 @@ function photoTile() {
   return b;
 }
 
+function actionTile(cls, icon, text, onClick) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'tile photo-tile ' + cls;
+  b.innerHTML = `<span class="cam" aria-hidden="true">${icon}</span><span>${text}</span>`;
+  b.addEventListener('click', onClick);
+  return b;
+}
+
+// Opens a Google image search for the word in a new tab (only the word is sent).
+function webSearch() {
+  const term = searchInput.value.trim() || current?.word || '';
+  if (!term) { status.textContent = 'Zuerst oben ein Wort eingeben.'; searchInput.focus(); return; }
+  const url = 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(term + ' piktogramm');
+  window.open(url, '_blank', 'noopener');
+  status.textContent = 'Passendes Bild lang antippen → «Kopieren». Dann hier «Bild einfügen» antippen.';
+}
+
+async function pasteImage() {
+  if (!navigator.clipboard?.read) {
+    status.textContent = 'Einfügen geht in diesem Browser nicht. Bild speichern und «Eigenes Foto» nehmen.';
+    return;
+  }
+  try {
+    for (const entry of await navigator.clipboard.read()) {
+      const type = entry.types.find((t) => t.startsWith('image/'));
+      if (type) return saveImage(await entry.getType(type), fitSquareJpeg, 'Bild wird gespeichert …');
+    }
+    status.textContent = 'Kein Bild kopiert. Im Web ein Bild lang antippen → «Kopieren».';
+  } catch (err) {
+    console.error(err);
+    status.textContent = 'Kein Bild kopiert. Im Web ein Bild lang antippen → «Kopieren».';
+  }
+}
+
 function showResults(pictos) {
-  grid.replaceChildren(photoTile(), ...pictos.map(tile));
+  const web = actionTile('web-tile', '🌐', 'Im Web suchen', webSearch);
+  const paste = actionTile('paste-tile', '📋', 'Bild einfügen', pasteImage);
+  grid.replaceChildren(web, paste, photoTile(), ...pictos.map(tile));
+  grid.classList.toggle('empty', !pictos.length);
 }
 
 function pick(picto) {
@@ -97,7 +136,7 @@ async function runSearch(term) {
   try {
     const results = await exactThenLoose(t);
     if (id !== searchId) return;
-    status.textContent = results.length ? '' : 'Nichts gefunden. Anderes Wort versuchen oder eigenes Foto nehmen.';
+    status.textContent = results.length ? '' : 'Nichts bei ARASAAC gefunden. «Im Web suchen» oder anderes Wort versuchen.';
     showResults(results);
   } catch (err) {
     if (id !== searchId) return;
@@ -126,19 +165,34 @@ removeBtn.addEventListener('click', () => {
   c?.onRemove?.();
 });
 
-fileInput.addEventListener('change', async () => {
-  const file = fileInput.files?.[0];
-  fileInput.value = '';
-  if (!file || !current) return;
-  status.textContent = 'Foto wird gespeichert …';
+// Stores a photo or pasted picture on this device and picks it for the current card.
+async function saveImage(blob, convert, message) {
+  if (!current) return;
+  const c = current;
+  status.textContent = message;
   try {
-    const id = await photos.add(await squareJpeg(file));
-    const label = current.word || searchInput.value.trim() || 'Foto';
+    const id = await photos.add(await convert(blob));
+    if (current !== c) return; // sheet closed or reopened meanwhile
+    const label = c.word || searchInput.value.trim() || 'Bild';
     pick({ photo: id, label: label.charAt(0).toUpperCase() + label.slice(1) });
   } catch (err) {
     console.error(err);
-    status.textContent = 'Foto konnte nicht gelesen werden.';
+    if (current === c) status.textContent = 'Bild konnte nicht gelesen werden.';
   }
+}
+
+fileInput.addEventListener('change', () => {
+  const file = fileInput.files?.[0];
+  fileInput.value = '';
+  if (file) saveImage(file, squareJpeg, 'Foto wird gespeichert …');
+});
+
+// Cmd/Ctrl+V with a copied picture while the sheet is open (computer, iPad keyboard).
+dialog.addEventListener('paste', (e) => {
+  const file = [...(e.clipboardData?.items ?? [])].find((i) => i.type.startsWith('image/'))?.getAsFile();
+  if (!file) return;
+  e.preventDefault();
+  saveImage(file, fitSquareJpeg, 'Bild wird gespeichert …');
 });
 
 // The close event arrives later; keep the state of a sheet that was reopened meanwhile.

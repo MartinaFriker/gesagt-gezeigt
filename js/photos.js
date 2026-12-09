@@ -37,3 +37,28 @@ export async function squareJpeg(file, size = 600) {
   return new Promise((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('toBlob failed'))), 'image/jpeg', 0.85));
 }
+
+// Where an image of w×h goes inside a square of side `side` so that all of it stays visible.
+export function containRect(w, h, side) {
+  const scale = side / Math.max(w, h);
+  const dw = Math.round(w * scale);
+  const dh = Math.round(h * scale);
+  return { dx: Math.round((side - dw) / 2), dy: Math.round((side - dh) / 2), dw, dh };
+}
+
+// Fits a whole picture (e.g. clip art copied from the web) into a square JPEG on white,
+// so transparent parts do not turn black and nothing is cut off (browser only).
+export async function fitSquareJpeg(blob, size = 600) {
+  const bitmap = await createImageBitmap(blob);
+  const side = Math.min(size, Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = side;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, side, side);
+  const { dx, dy, dw, dh } = containRect(bitmap.width, bitmap.height, side);
+  ctx.drawImage(bitmap, dx, dy, dw, dh);
+  bitmap.close?.();
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('toBlob failed'))), 'image/jpeg', 0.9));
+}
