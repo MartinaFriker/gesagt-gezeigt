@@ -1,7 +1,8 @@
 // Teacher screen: speak or type a sentence, see the pictogram row.
 import { sentenceToItems, cardLabel } from './pipeline.js';
 import { createLearned } from './learned.js';
-import { createArasaac, pictoUrl } from './arasaac.js';
+import { createArasaac, pictoSrc } from './arasaac.js';
+import { createBildwort, withBildwort } from './bildwort.js';
 import { getSettings } from './settings-store.js';
 import { isSpeechSupported, listen } from './speech.js';
 import { fitGrid } from './layout.js';
@@ -10,7 +11,8 @@ import { renderPlan } from './plan-view.js';
 import { needsFreshPage, saveHandoff, takeHandoff } from './handoff.js';
 
 export const learned = createLearned();
-export const arasaac = createArasaac();
+// Searches ARASAAC and BildWort (symbole.urff.app) together.
+export const arasaac = withBildwort(createArasaac(), createBildwort());
 
 // fromQuick: the row was loaded from a saved sentence and must stay exactly as saved.
 // mode: 'row' (Bildreihe) or a plan kind: 'firstthen' | 'steps' | 'alt'; plan is set in plan modes.
@@ -65,7 +67,7 @@ export function renderCardImage(img, picto) {
     img.classList.add('photo');
     hooks.photoUrl?.(picto.photo).then((url) => { if (url) img.src = url; });
   } else {
-    img.src = pictoUrl(picto.id);
+    img.src = pictoSrc(picto);
   }
   img.alt = displayLabel(picto.label);
   img.draggable = false;
@@ -109,7 +111,10 @@ export function layoutCards(container, count, { labelRatio = 0 } = {}) {
   container.style.gridTemplateColumns = `repeat(${cols}, ${size}px)`;
   container.style.setProperty('--size', size + 'px');
   if (ratio) container.style.setProperty('--label', Math.floor(size * ratio) + 'px');
-  for (const card of container.children) card.style.width = size + 'px';
+  [...container.children].forEach((card, i) => {
+    card.style.width = size + 'px';
+    card.classList.toggle('line-start', i % cols === 0);
+  });
 }
 
 function renderPlanRow() {

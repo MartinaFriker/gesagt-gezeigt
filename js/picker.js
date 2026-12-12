@@ -124,8 +124,8 @@ async function exactThenLoose(term) {
     add(await arasaac.search(c));
     if (out.length >= 6) break;
   }
-  if (out.length < 12) add(await arasaac.loose(term));
-  return out.slice(0, 24);
+  if (out.length < 18) add(await arasaac.loose(term));
+  return out.slice(0, 36);
 }
 
 async function runSearch(term) {
@@ -136,7 +136,7 @@ async function runSearch(term) {
   try {
     const results = await exactThenLoose(t);
     if (id !== searchId) return;
-    status.textContent = results.length ? '' : 'Nichts bei ARASAAC gefunden. «Im Web suchen» oder anderes Wort versuchen.';
+    status.textContent = results.length ? '' : 'Nichts gefunden. «Im Web suchen» oder anderes Wort versuchen.';
     showResults(results);
   } catch (err) {
     if (id !== searchId) return;

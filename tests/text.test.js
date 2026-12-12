@@ -77,3 +77,7 @@ test('lemmaCandidates: words ARASAAC files under another keyword', () => {
 test('running away is looked up as «flüchten»', () => {
   assert.ok(lemmaCandidates('wegrennen').includes('flüchten'));
 });
+
+test('«mag» is mögen, not Magen', () => {
+  assert.equal(lemmaCandidates('mag')[1], 'mögen');
+});

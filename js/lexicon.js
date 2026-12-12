@@ -57,6 +57,8 @@ export const IRREGULAR = {
   trink: 'trinken', getrunken: 'trinken', trinke: 'trinken', trinked: 'trinken', trunke: 'trinken',
   schreib: 'schreiben', geschrieben: 'schreiben', schriib: 'schreiben', schriibed: 'schreiben', schriibe: 'schreiben',
   hilf: 'helfen', hilfst: 'helfen', hilft: 'helfen', geholfen: 'helfen', hälf: 'helfen', hälfed: 'helfen', hälfe: 'helfen',
+  // without this, «mag» would find «Magen»
+  mag: 'mögen', magst: 'mögen', mögt: 'mögen', mochte: 'mögen', gemocht: 'mögen',
   // running away: ARASAAC has it as «flüchten»
   wegrennen: 'flüchten', davonrennen: 'flüchten', davonlaufen: 'flüchten', abhauen: 'flüchten',
   weggrenne: 'flüchten', devoseckle: 'flüchten', abhaue: 'flüchten',

@@ -231,6 +231,7 @@ export function renderPlan(container, plan, { renderImage, big = false, onFieldT
   box.style.setProperty('--smiley', Math.round(size * SMILEY_RATIO) + 'px');
   box.style.gap = gap + 'px';
   for (const c of cards) c.style.width = size + 'px';
+  container.style.gridTemplateColumns = ''; // left over from the picture row
   container.replaceChildren(box);
   const fork = box.querySelector('.plan-fork');
   if (fork) drawFork(fork, gap);

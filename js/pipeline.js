@@ -35,6 +35,10 @@ export async function sentenceToItems(text, { learned, arasaac, level = 1 }) {
 
   const fromHits = (word, spoken, hits) => ({ word, spoken, picto: hits[0], alternatives: hits.slice(0, MAX_ALTERNATIVES), source: 'search' });
 
+  // Let the second collection fetch the whole sentence with one request.
+  const shown = tokens.filter((t) => !isDropped(t, level));
+  arasaac.prepare?.([...tokens.slice(1).map((t, i) => tokens[i] + ' ' + t), ...shown.flatMap(lemmaCandidates)]);
+
   for (let i = 0; i < tokens.length; ) {
     const token = tokens[i];
 
@@ -64,6 +68,10 @@ export async function sentenceToItems(text, { learned, arasaac, level = 1 }) {
     for (const candidate of lemmaCandidates(token)) {
       const hits = await search(candidate);
       if (hits?.length) { found = hits; break; }
+    }
+    if (!found) {
+      const related = await arasaac.related?.(token, { cacheOnly: offline });
+      if (related?.length) found = related;
     }
     items.push(found
       ? fromHits(token, spokenAt(i), found)

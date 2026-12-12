@@ -30,7 +30,8 @@ d.innerHTML = `
     </fieldset>
     <fieldset class="info"><legend>Info</legend>
       <p>Piktogramme: Sergio Palao. Herkunft: ARASAAC (<a href="https://arasaac.org" target="_blank" rel="noopener">https://arasaac.org</a>). Lizenz: CC BY-NC-SA. Eigentum: Gobierno de Aragón (Spanien).</p>
-      <p>Die Spracherkennung übernimmt der Browser (Apple oder Google). Die App selbst speichert keine Aufnahmen. Gelernte Wörter, eigene Fotos und gespeicherte Sätze bleiben nur auf diesem Gerät.</p>
+      <p>Weitere Piktogramme: BildWort, <a href="https://symbole.urff.app" target="_blank" rel="noopener">symbole.urff.app</a>. Lizenz: <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>. Die Motive sind mit KI erstellt und von der Redaktion ausgewählt.</p>
+      <p>Die Spracherkennung übernimmt der Browser (Apple oder Google). Die App selbst speichert keine Aufnahmen. Um Bilder zu finden, sendet sie die Wörter an ARASAAC und symbole.urff.app. Gelernte Wörter, eigene Fotos und gespeicherte Sätze bleiben nur auf diesem Gerät.</p>
       <p class="version">Version: –</p>
       <p>Tipp: Die App über «Teilen → Zum Home-Bildschirm» installieren. Im normalen Safari-Tab kann Safari gespeicherte Wörter, Fotos und gespeicherte Sätze löschen, wenn die Seite länger als 7 Tage nicht geöffnet wurde.</p>
     </fieldset>
