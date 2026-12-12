@@ -1,5 +1,5 @@
 // Service worker: app shell offline, pictures cached once loaded.
-const VERSION = 'v20';
+const VERSION = 'v21';
 const SHELL = `gg-shell-${VERSION}`;
 const IMAGES = 'gg-images';
 const FILES = [

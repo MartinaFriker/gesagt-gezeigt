@@ -108,6 +108,7 @@ export function layoutCards(container, count, { labelRatio = 0 } = {}) {
   const ratio = showWords ? labelRatio : 0;
   const { cols, size } = fitGrid(count, container.clientWidth, container.clientHeight,
     { gap, label: fixedLabel, labelRatio: ratio, max: 420 });
+  container.classList.remove('has-plan');
   container.style.gridTemplateColumns = `repeat(${cols}, ${size}px)`;
   container.style.setProperty('--size', size + 'px');
   if (ratio) container.style.setProperty('--label', Math.floor(size * ratio) + 'px');

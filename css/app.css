@@ -106,11 +106,14 @@ svg { width: 100%; height: 100%; fill: currentColor; }
 .modes button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 4px rgb(0 0 0 / .12); }
 .modes .short { display: none; }
 
-/* Plans */
+/* Plans. If the screen is too low the plan scrolls; the auto margin centres it without cutting off its top. */
+.row.has-plan, .show-row.has-plan { align-content: stretch; overflow: hidden auto; -webkit-overflow-scrolling: touch; }
+.has-plan > .plan { margin-block: auto; }
 .plan { display: grid; align-items: start; justify-content: center; }
 .plan-firstthen, .plan-alt { align-items: center; }
 .card.field .word {
-  white-space: normal; text-overflow: clip; line-height: 1.15; text-align: center; padding: 0 6px;
+  white-space: normal; text-overflow: clip; line-height: 1.15; text-align: center; padding: 0 2px;
+  hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; place-items: unset;
   align-content: center; font-size: clamp(.68rem, calc(var(--size) * .12), 1rem);
 }
@@ -186,6 +189,25 @@ svg { width: 100%; height: 100%; fill: currentColor; }
   .modes .long { display: none; }
   .modes .short { display: inline; }
   .modes button { font-size: .9rem; padding: 0 2px; }
+}
+
+/* Small screens: a long sentence must not push the pictures off the screen. Tapping it opens the whole text for editing. */
+@media (max-width: 420px), (max-height: 480px) {
+  .said:not(.listening) > span {
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+}
+/* Phone held sideways: more room for the pictures. */
+@media (max-height: 480px) {
+  .teacher { gap: 4px; padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: max(4px, env(safe-area-inset-bottom)); }
+  .said, .btn, .said-form input { min-height: 44px; }
+  .said { padding: 6px 14px; }
+  .said:not(.listening) > span { -webkit-line-clamp: 1; }
+  .hint:empty { display: none; }
+  .modes button { min-height: 36px; }
+  .mic { width: 56px; height: 56px; padding: 13px; }
+  .icon-btn.big { width: 44px; height: 44px; padding: 10px; }
+  .bar { padding-top: 0; }
 }
 
 /* Picker sheet */

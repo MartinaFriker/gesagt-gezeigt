@@ -1,6 +1,6 @@
 // Draws a plan (Zuerst – dann, Ablaufplan, Alternativplan) into a container.
 // Used by the teacher screen (small labels, tappable fields) and the child view (big).
-import { fitGrid } from './layout.js';
+import { fitGrid, cardSize } from './layout.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const ARROW_RATIO = 0.42; // arrow column width relative to a card
@@ -9,6 +9,7 @@ const SMILEY_RATIO = 0.34;
 const SMILEY_OUT = SMILEY_RATIO * 0.3; // part of the smiley that sticks out of its card
 const TICK_RATIO = 0.3; // Ablaufplan: tick circle left of each picture
 const TICK_GAP = 0.06;
+const MIN_STEP = 72; // smallest readable picture in the Ablaufplan
 const STEP_CELL = 1 + TICK_RATIO + TICK_GAP;
 let hatchId = 0;
 
@@ -111,13 +112,6 @@ export function fieldCard(field, { color = '', onTap = null, smile = null, rende
   return card;
 }
 
-// Largest square card so that `unitsW` cards (plus fixed gaps) fit across and `rows` rows fit down.
-function cardSize(w, h, { unitsW, gapsW, rows, gap, label, labelRatio, max, extra = 0 }) {
-  const byW = (w - gapsW) / (unitsW + extra);
-  const byH = (h - gap * (rows - 1) - rows * label) / (rows * (1 + labelRatio) + extra);
-  return Math.max(40, Math.floor(Math.min(byW, byH, max)));
-}
-
 /**
  * @param {HTMLElement} container
  * @param {object} plan
@@ -131,7 +125,7 @@ export function renderPlan(container, plan, { renderImage, big = false, onFieldT
   const gap = parseFloat(style.getPropertyValue('--gap')) || 12;
   const W = container.clientWidth;
   const H = container.clientHeight;
-  const label = big ? 0 : 48;
+  const label = big ? 0 : W <= 420 ? 38 : 48;
   const labelRatio = big ? 0.3 : 0;
   const max = big ? 520 : 300;
   const tap = (ref) => (onFieldTap ? () => onFieldTap(ref) : null);
@@ -173,7 +167,7 @@ export function renderPlan(container, plan, { renderImage, big = false, onFieldT
     const steps = plan.steps.length ? plan.steps : [{ text: '', picto: null, alternatives: [] }];
     const n = steps.length + (onAdd ? 1 : 0);
     // Each cell is a tick circle plus the picture, so the grid is computed on a narrower width.
-    const grid = fitGrid(n, W / STEP_CELL, H, { gap: gap / STEP_CELL, label, labelRatio, max });
+    const grid = fitGrid(n, W / STEP_CELL, H, { gap: gap / STEP_CELL, label, labelRatio, max, min: MIN_STEP });
     size = grid.size;
     const tick = Math.round(size * TICK_RATIO);
     const cell = (inner, field, ref) => {
@@ -232,6 +226,7 @@ export function renderPlan(container, plan, { renderImage, big = false, onFieldT
   box.style.gap = gap + 'px';
   for (const c of cards) c.style.width = size + 'px';
   container.style.gridTemplateColumns = ''; // left over from the picture row
+  container.classList.add('has-plan');
   container.replaceChildren(box);
   const fork = box.querySelector('.plan-fork');
   if (fork) drawFork(fork, gap);
